@@ -7,7 +7,7 @@
 * 2S 电池
 * ARMJSHU_AJ33 降压模块，输出 5V
 * 双舵机扑翼机构
-* WiFi 控制网页
+* Android APP 控制（TCP/NDJSON 直连，实时遥测 + CSV 飞行日志）
 
 ## 默认引脚
 
@@ -49,38 +49,34 @@ ESP32-S3 Super Mini               MPU6050 传感器模块
 
 在 Arduino IDE 库管理器中安装：
 
-* `MPU6050_light`
-* `ESP32Servo`
+* `Adafruit MPU6050`
+* `Adafruit Unified Sensor`
+* `ArduinoJson`
 
-WiFi 网页控制版使用 ESP32 Arduino 内置库：
+APP 控制版使用 ESP32 Arduino 内置库：`WiFi.h`、`Wire.h`
 
-* `WiFi.h`
-* `WebServer.h`
+## Android APP 控制（原网页版已移除）
 
-## WiFi 中文控制版默认热点
-
-烧录 `dual_servo_wifi_control.ino` 后，ESP32 会创建热点：
+烧录 `butterflydrone_2s_wifi.ino` 后，ESP32 创建热点：
 
 * SSID: `ButterflyDrone`
 * Password: `12345678`
 
-连接后浏览器打开：
+手机连接该热点后，用 Android APP（`app/app-debug.apk`）经 TCP 直连：
 
 ```text
-http://192.168.4.1
-
+192.168.4.1:8080   (NDJSON 行协议, 协议表见 app/BUILD.md)
 ```
 
-可控制：
+APP 可控制：
 
 * 启动 / 停止
-* 模式：STOP / TAKEOFF / CRUISE / CORRECT / LAND
-* 大箭头快速控制：▲ 加速、▼ 减速、◀ 左转、▶ 右转
-* 方向回正
-* 扑翼幅度
-* 扑翼速度
-* 左右相位差
-* 左右舵机是否反向
+* 扑翼幅度（60~130°）、扑翼速度（0~0.06）
+* 压坡转弯设定（±45°）、横滚配平（-1/0/+1）
+* 自主任务：idle / takeoff / orbit / descend / land
+* 左右舵机初始上翘角度与反向
+* **飞行遥测实时显示**：横滚/俯仰/电池电压/PWM/任务/下滑率/链路Hz
+* **飞行日志 CSV 记录**，可列表查看、系统分享导出
 
 ## 重要供电提醒
 

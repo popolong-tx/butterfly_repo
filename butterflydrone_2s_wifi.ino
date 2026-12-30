@@ -1,5 +1,5 @@
 #include <WiFi.h>
-#include <WebServer.h>
+// WebServer 已移除 — 改为 TCP/NDJSON 直连 APP (端口8080, 见文件后部 serviceTcp)
 #include <Wire.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
@@ -39,7 +39,13 @@ const float CRITICAL_VOLTAGE = 6.40f;  // 每芯 3.20V
 const char* AP_SSID = "ButterflyDrone";
 const char* AP_PASS = "12345678";
 
-WebServer server(80);
+// ==================== APP 直连 (TCP NDJSON, 端口8080, 取代原 WebServer:80) ====================
+WiFiServer tcpServer(8080);
+WiFiClient tcpClient;
+char rxLine[256];
+int rxLen = 0;
+unsigned long lastTelMs = 0;
+int telHz = 10;   // 遥测频率, APP 可用 {"c":"cfg","telHz":N} 改 (5..50)
 Adafruit_MPU6050 mpu;
 
 enum FlightMode { MODE_STOP, MODE_FLY };
@@ -84,168 +90,7 @@ float readBatteryVoltage() {
   return (raw / 4095.0f) * 3.3f * VOLTAGE_DIVIDER;
 }
 
-// ====================== 控制页面 ======================
-String htmlPage() {
-  return R"rawliteral(
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>扑翼蝴蝶控制器</title>
-<style>
-body { font-family: Arial, "Microsoft YaHei", sans-serif; margin:18px; background:#101418; color:#f2f2f2; }
-.card { background:#1c232b; padding:16px; margin:12px 0; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.25); }
-button { font-size:16px; padding:10px 16px; margin:5px; border:0; border-radius:8px; cursor:pointer; }
-.on { background:#37c871; color:#07140b; font-weight:bold; }
-.off { background:#ff6767; color:#210303; font-weight:bold; }
-.btn-trim { background:#5596ff; color:white; }
-.value { color:#78dce8; font-weight:bold; }
-.warning { color:#ffaa00; animation: blink 1s infinite; }
-.critical { color:#ff4444; animation: blink 0.6s infinite; }
-input[type=range] { width: 100%; margin: 10px 0 20px 0; }
-.label-group { display: flex; justify-content: space-between; align-items: center; }
-.checkbox-label { display: flex; align-items: center; font-size: 14px; color: #ff7b7b; }
-.checkbox-label input { margin-left: 4px; width: auto; }
-@keyframes blink { 50% { opacity: 0.4; } }
-</style>
-</head>
-<body>
-<h2>扑翼蝴蝶 WiFi 控制台</h2>
-<div class="card">
-  <p>运行状态：<span id="mode" class="value">-</span></p>
-  <p>俯仰角：<span id="pitch" class="value">-</span>° 横滚角：<span id="roll" class="value">-</span>°</p>
-  <p>左翼PWM：<span id="left" class="value">-</span> 右翼PWM：<span id="right" class="value">-</span></p>
-  <p>当前速度：<span id="throttle" class="value">-</span> 横滚配平：<span id="trim" class="value">0</span> 压坡指令：<span id="bankcur" class="value">0</span>°</p>
-  <p>任务：<span id="mission" class="value">-</span> 垂直速度：<span id="vz" class="value">-</span> m/s</p>
-  <p>电池电压：<span id="voltage" class="value">-</span>V <span id="vstatus"></span></p>
-</div>
-<div class="card" style="text-align:center;">
-  <button class="on" onclick="cmd('/start')">启 动</button>
-  <button class="off" onclick="cmd('/stop')">停 止</button>
-</div>
-<div class="card">
-  <h3>● 姿态手动机械配平 (微调左右倾)</h3>
-  <button class="btn-trim" onclick="nudge('left')">◀ 微调左倾</button>
-  <button class="btn-trim" onclick="nudge('right')">微调右倾 ▶</button>
-  <button class="btn-trim" onclick="nudge('center')">配平回中</button>
-</div>
-<div class="card">
-  <h3>● 转弯指令 (压坡设定: 正=左倾 / 负=右倾)</h3>
-  <div class="label-group">
-    <label><b>压坡角：</b><span id="bankv" class="value">0</span>°</label>
-    <button class="btn-trim" onclick="setBank(0)">回中</button>
-  </div>
-  <input id="bank" type="range" min="-45" max="45" value="0" oninput="bankv.innerText=this.value" onchange="setBank(this.value)">
-</div>
-<div class="card">
-  <h3>● 自主任务 (无气压计: 时间基准 + 下滑率闭环)</h3>
-  <button class="on" onclick="mission('takeoff')">起飞</button>
-  <button class="btn-trim" onclick="mission('orbit')">盘旋</button>
-  <button class="btn-trim" onclick="mission('descend')">下降</button>
-  <button class="off" onclick="mission('land')">降落</button>
-  <button onclick="mission('idle')">取消</button>
-</div>
-<div class="card">
-  <h3>● 左舵机初始上翘</h3>
-  <div class="label-group">
-    <label><b>左侧上翘 (us)：</b><span id="servoL_val" class="value">1580</span></label>
-    <label class="checkbox-label">舵机反向<input type="checkbox" id="revL" onchange="applyServos()"></label>
-  </div>
-  <input id="servoL" type="range" min="500" max="2500" value="1580" list="servo-scale" oninput="servoL_val.innerText=this.value" onchange="applyServos()">
-  <div style="display:flex; justify-content:space-between; font-size:12px; color:#888;">
-    <span>500 (下偏)</span>
-    <span>1000</span>
-    <span style="color:#78dce8;">| 1520 (中线/水平)</span>
-    <span>2000</span>
-    <span>2500 (上翘)</span>
-  </div>
-</div>
-<div class="card">
-  <h3>● 右舵机初始上翘</h3>
-  <div class="label-group">
-    <label><b>右侧上翘 (us)：</b><span id="servoR_val" class="value">1580</span></label>
-    <label class="checkbox-label">舵机反向<input type="checkbox" id="revR" checked onchange="applyServos()"></label>
-  </div>
-  <input id="servoR" type="range" min="500" max="2500" value="1580" list="servo-scale" oninput="servoR_val.innerText=this.value" onchange="applyServos()">
-  <div style="display:flex; justify-content:space-between; font-size:12px; color:#888;">
-    <span>500 (下偏)</span>
-    <span>1000</span>
-    <span style="color:#78dce8;">| 1520 (中线/水平)</span>
-    <span>2000</span>
-    <span>2500 (上翘)</span>
-  </div>
-</div>
-<div class="card">
-  <div class="label-group">
-    <label><b>扑翼角度上限：</b><span id="ampv" class="value">120</span>°</label>
-  </div>
-  <input id="amp" type="range" min="60" max="130" value="120" oninput="ampv.innerText=this.value" onchange="apply()">
-  <div class="label-group">
-    <label><b>扑翼速度：</b><span id="speedv" class="value">0.030</span></label>
-  </div>
-  <input id="speed" type="range" min="0" max="60" value="30" oninput="speedv.innerText=(this.value/1000).toFixed(3)" onchange="apply()">
-</div>
-
-<datalist id="servo-scale">
-  <option value="500"></option>
-  <option value="1000"></option>
-  <option id="mid-line" value="1520" label="中线"></option>
-  <option value="2000"></option>
-  <option value="2500"></option>
-</datalist>
-
-<script>
-function cmd(path){ fetch(path).then(update); }
-function nudge(a){ fetch('/nudge?action='+a).then(update); }
-function setBank(d){ fetch('/setbank?deg='+d).then(update); }
-function mission(m){ fetch('/mission?mode='+m).then(update); }
-function apply(){
-  fetch('/set?amp='+document.getElementById('amp').value+
-        '&speed='+(document.getElementById('speed').value/1000).toFixed(3)).then(update);
-}
-function applyServos(){
-  fetch('/set_servo?l='+document.getElementById('servoL').value + 
-        '&r='+document.getElementById('servoR').value +
-        '&revL='+(document.getElementById('revL').checked ? 1 : 0) +
-        '&revR='+(document.getElementById('revR').checked ? 1 : 0));
-}
-function update(){
-  fetch('/status').then(r=>r.json()).then(s=>{
-    document.getElementById('mode').innerText = s.running ? "运行中" : "已停止";
-    document.getElementById('pitch').innerText = s.pitch.toFixed(1);
-    document.getElementById('roll').innerText = s.roll.toFixed(1);
-    document.getElementById('left').innerText = s.left;
-    document.getElementById('right').innerText = s.right;
-    document.getElementById('throttle').innerText = s.throttle.toFixed(3);
-    document.getElementById('bankcur').innerText = (s.bank===undefined?0:s.bank).toFixed(0);
-    var mn = ['待命','起飞','盘旋','下降','降落'];
-    document.getElementById('mission').innerText = mn[s.mission]||'待命';
-    document.getElementById('vz').innerText = (s.vz===undefined?0:s.vz).toFixed(2);
-    document.getElementById('trim').innerText = s.trim;
-    let v = s.voltage.toFixed(2);
-    let vspan = document.getElementById('voltage');
-    vspan.innerText = v;
-    let status = document.getElementById('vstatus');
-    if(s.critical){
-      vspan.className = "critical";
-      status.innerHTML = " <b>严重低压！</b>";
-    } else if(s.lowWarning){
-      vspan.className = "warning";
-      status.innerHTML = " <b>低压警告</b>";
-    } else {
-      vspan.className = "value";
-      status.innerHTML = "";
-    }
-  });
-}
-setInterval(update, 500);
-update();
-</script>
-</body>
-</html>
-)rawliteral";
-}
+// (原 htmlPage() Web 控制页已移除 — 改为 Android APP 直连, 协议见 app/BUILD.md)
 
 // ====================== 多段映射 ======================
 float multiStageMap(float t, const float s[], const float v[], int n) {
@@ -493,82 +338,162 @@ void controlTask(void *pv) {
     vTaskDelay(6); // 第十二轮7.4V优化控制周期 (sim 6.444ms, 整数ms取整)
   }
 }
-// ====================== WebServer ======================
-void setupServer() {
-  server.on("/", [](){ server.send(200, "text/html", htmlPage()); });
-  server.on("/status", [](){
-    StaticJsonDocument<512> doc;
-    doc["running"] = state.running;
-    doc["pitch"] = state.lastPitch; // 返回俯仰角
-    doc["roll"] = state.lastRoll;
-    doc["left"] = state.lastLeftUs;
-    doc["right"] = state.lastRightUs;
-    doc["throttle"] = state.throttle;
-    doc["trim"] = state.trimBias;
-    doc["bank"] = state.rollSetDeg;
-    doc["mission"] = state.mission;
-    doc["vz"] = state.vz;
-    doc["voltage"] = state.batteryVoltage;
-    doc["lowWarning"] = state.lowVoltageWarning;
-    doc["critical"] = (state.batteryVoltage < CRITICAL_VOLTAGE);
-    String json; serializeJson(doc, json);
-    server.send(200, "application/json", json);
-  });
+// ====================== APP 直连 (TCP NDJSON, 端口8080, 取代原 Web 界面) ======================
+// 帧格式: 每行一个 JSON, '\n' 结尾, UTF-8. 协议表见 app/BUILD.md
+// 上行 APP->机: {"c":"start"} {"c":"stop"} {"c":"set","amp":120,"speed":0.03}
+//   {"c":"servo","l":1520,"r":1520,"revL":0,"revR":0}   (字段均可省)
+//   {"c":"nudge","d":-1|0|1}  {"c":"bank","deg":10.0} / {"c":"bank","center":1}
+//   {"c":"mission","mode":"idle|takeoff|orbit|descend|land"}
+//   {"c":"rev","left":0,"right":1}  {"c":"cfg","telHz":10}  {"c":"ping"}
+// 下行 机->APP: hello(连上即发) / tel(周期) / ack / err / pong
 
-  server.on("/start", [](){ state.running = true; server.send(200,"text/plain", "OK"); });
-  server.on("/stop", [](){ state.running = false; server.send(200,"text/plain", "OK"); });
+void sendLine(const char* s) {
+  if (tcpClient && tcpClient.connected()) {
+    tcpClient.print(s);
+    tcpClient.print('\n');
+  }
+}
 
-  server.on("/set", [](){
-    if(server.hasArg("amp")) state.maxAmplitudeDeg = constrain(server.arg("amp").toInt(), 60, 130);
-    if(server.hasArg("speed")) state.throttle = constrain(server.arg("speed").toFloat(), 0.0f, 0.06f);
-    server.send(200, "text/plain", "OK");
-  });
+void sendAck(const char* c) {
+  char b[96];
+  snprintf(b, sizeof(b), "{\"t\":\"ack\",\"c\":\"%s\",\"ok\":1}", c);
+  sendLine(b);
+}
 
-  // 动态接收独立初始上翘角度及反向设置接口
-  server.on("/set_servo", [](){
-    if(server.hasArg("l")) state.leftServoUs = constrain(server.arg("l").toInt(), SERVO_MIN, SERVO_MAX);
-    if(server.hasArg("r")) state.rightServoUs = constrain(server.arg("r").toInt(), SERVO_MIN, SERVO_MAX);
-    if(server.hasArg("revL")) reverseLeft = server.arg("revL").toInt() == 1;
-    if(server.hasArg("revR")) reverseRight = server.arg("revR").toInt() == 1;
-    
-    // 未启动扑翼时，立即驱动舵机转到设定角度
-    if (!state.running) {
-      writeServos(state.leftServoUs, state.rightServoUs);
+void sendErr(const char* m) {
+  char b[96];
+  snprintf(b, sizeof(b), "{\"t\":\"err\",\"msg\":\"%s\"}", m);
+  sendLine(b);
+}
+
+void sendHello() {
+  char b[64];
+  snprintf(b, sizeof(b), "{\"t\":\"hello\",\"fw\":\"1.5\",\"telHz\":%d}", telHz);
+  sendLine(b);
+}
+
+// 遥测: 默认10Hz, 字段单位见协议表 (roll/pitch 度, L/R 舵机PWM µs, vbat V, vz m/s)
+void sendTel() {
+  char b[340];
+  snprintf(b, sizeof(b),
+    "{\"t\":\"tel\",\"ms\":%lu,\"run\":%d,\"roll\":%.2f,\"pitch\":%.2f,\"L\":%d,\"R\":%d,"
+    "\"thr\":%.3f,\"trim\":%d,\"bank\":%.1f,\"mission\":%d,\"vz\":%.2f,\"vbat\":%.2f,"
+    "\"low\":%d,\"crit\":%d}",
+    (unsigned long)millis(), state.running ? 1 : 0,
+    (double)state.lastRoll, (double)state.lastPitch,
+    state.lastLeftUs, state.lastRightUs,
+    (double)state.throttle, state.trimBias, (double)state.rollSetDeg,
+    state.mission, (double)state.vz, (double)state.batteryVoltage,
+    state.lowVoltageWarning ? 1 : 0,
+    (state.batteryVoltage < CRITICAL_VOLTAGE) ? 1 : 0);
+  sendLine(b);
+}
+
+void handleLine(char* line) {
+  StaticJsonDocument<256> doc;
+  if (deserializeJson(doc, line)) { sendErr("json"); return; }
+  const char* c = doc["c"];
+  if (!c) { sendErr("no_c"); return; }
+
+  if (!strcmp(c, "ping")) {
+    char b[48];
+    snprintf(b, sizeof(b), "{\"t\":\"pong\",\"ms\":%lu}", (unsigned long)millis());
+    sendLine(b);
+    return;
+  }
+  if (!strcmp(c, "start")) { state.running = true;  sendAck(c); return; }
+  if (!strcmp(c, "stop"))  { state.running = false; sendAck(c); return; }
+
+  if (!strcmp(c, "set")) {
+    if (doc.containsKey("amp"))   state.maxAmplitudeDeg = constrain(doc["amp"].as<int>(), 60, 130);
+    if (doc.containsKey("speed")) state.throttle = constrain(doc["speed"].as<float>(), 0.0f, 0.06f);
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "servo")) {
+    if (doc.containsKey("l"))    state.leftServoUs   = constrain(doc["l"].as<int>(), SERVO_MIN, SERVO_MAX);
+    if (doc.containsKey("r"))    state.rightServoUs  = constrain(doc["r"].as<int>(), SERVO_MIN, SERVO_MAX);
+    if (doc.containsKey("revL")) reverseLeft  = doc["revL"].as<int>() == 1;
+    if (doc.containsKey("revR")) reverseRight = doc["revR"].as<int>() == 1;
+    if (!state.running) writeServos(state.leftServoUs, state.rightServoUs);  // 未扑翼时立即到位
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "nudge")) {
+    int d = doc["d"] | 0;
+    if (d < 0)      state.trimBias = constrain(state.trimBias - 1, -15, 15);
+    else if (d > 0) state.trimBias = constrain(state.trimBias + 1, -15, 15);
+    else            state.trimBias = 0;
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "bank")) {
+    if (doc.containsKey("deg"))         state.rollSetDeg = constrain(doc["deg"].as<float>(), -45.0f, 45.0f);
+    else if (doc.containsKey("center")) state.rollSetDeg = 0.0f;
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "mission")) {
+    const char* m = doc["mode"] | "idle";
+     if (!strcmp(m, "idle"))    { state.mission = MI_IDLE;    state.missionT = 0.0f; state.rollSetDeg = 0.0f; }
+    else if (!strcmp(m, "takeoff")) { state.mission = MI_TAKEOFF; state.missionT = 0.0f; }
+    else if (!strcmp(m, "orbit"))   { state.mission = MI_ORBIT;   state.missionT = 0.0f; }
+    else if (!strcmp(m, "descend")) { state.mission = MI_DESCEND; state.missionT = 0.0f; }
+    else if (!strcmp(m, "land"))    { state.mission = MI_LAND;    state.missionT = 0.0f; }
+    else { sendErr("mode"); return; }
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "rev")) {
+    if (doc.containsKey("left"))  reverseLeft  = doc["left"].as<int>() == 1;
+    if (doc.containsKey("right")) reverseRight = doc["right"].as<int>() == 1;
+    sendAck(c); return;
+  }
+  if (!strcmp(c, "cfg")) {
+    if (doc.containsKey("telHz")) telHz = constrain(doc["telHz"].as<int>(), 5, 50);
+    sendAck(c); return;
+  }
+  sendErr("unknown");
+}
+
+void setupTcp() {
+  tcpServer.begin();
+  Serial.println("APP 直连 TCP 就绪: 端口 8080 (NDJSON), 等待 APP 连接...");
+}
+
+// 每个 loop() 周期调用: 收命令 + 发周期遥测. 单客户端, 新连接顶掉旧连接.
+// 链路丢失时保持最后指令 (与原网页版语义一致), APP 重连后可继续控制.
+void serviceTcp() {
+  if (tcpServer.hasClient()) {
+    WiFiClient nc = tcpServer.available();
+    if (nc) {
+      if (tcpClient) tcpClient.stop();
+      tcpClient = nc;
+      tcpClient.setNoDelay(true);
+      rxLen = 0;
+      lastTelMs = 0;
+      sendHello();
+      Serial.println("APP 已连接");
     }
-    server.send(200, "text/plain", "OK");
-  });
-
-  server.on("/nudge", [](){
-    String a = server.arg("action");
-    if(a=="left") state.trimBias = constrain(state.trimBias-1, -15, 15); 
-    else if(a=="right") state.trimBias = constrain(state.trimBias+1, -15, 15);
-    else if(a=="center") state.trimBias = 0;
-    server.send(200,"text/plain", "OK");
-  });
-
-  server.on("/setbank", [](){
-    if(server.hasArg("deg")) state.rollSetDeg = constrain(server.arg("deg").toFloat(), -45.0f, 45.0f);
-    if(server.hasArg("center")) state.rollSetDeg = 0.0f;
-    server.send(200,"text/plain", "OK");
-  });
-
-  server.on("/mission", [](){
-    String m = server.arg("mode");
-    if (m == "idle")         { state.mission = MI_IDLE;    state.missionT = 0.0f; state.rollSetDeg = 0.0f; }
-    else if (m == "takeoff") { state.mission = MI_TAKEOFF; state.missionT = 0.0f; }
-    else if (m == "orbit")   { state.mission = MI_ORBIT;   state.missionT = 0.0f; }
-    else if (m == "descend") { state.mission = MI_DESCEND; state.missionT = 0.0f; }
-    else if (m == "land")    { state.mission = MI_LAND;    state.missionT = 0.0f; }
-    server.send(200, "text/plain", "OK");
-  });
-
-  server.on("/reverse", [](){ 
-    if(server.hasArg("left")) reverseLeft = server.arg("left").toInt() == 1;
-    if(server.hasArg("right")) reverseRight = server.arg("right").toInt() == 1;
-    server.send(200, "text/plain", "OK");
-  });
-
-  server.begin();
+  }
+  if (!tcpClient) return;
+  if (!tcpClient.connected()) {
+    tcpClient.stop();
+    rxLen = 0;
+    Serial.println("APP 断开");
+    return;
+  }
+  while (tcpClient.available()) {
+    char ch = (char)tcpClient.read();
+    if (ch == '\n' || ch == '\r') {
+      if (rxLen > 0) { rxLine[rxLen] = '\0'; handleLine(rxLine); rxLen = 0; }
+    } else if (rxLen < (int)sizeof(rxLine) - 1) {
+      rxLine[rxLen++] = ch;
+    } else {
+      rxLen = 0;
+      sendErr("line_too_long");
+    }
+  }
+  unsigned long now = millis();
+  if (now - lastTelMs >= (unsigned long)(1000 / telHz)) {
+    lastTelMs = now;
+    sendTel();
+  }
 }
 
 // ====================== Setup ======================
@@ -623,13 +548,13 @@ void setup() {
     Serial.println(WiFi.softAPIP());
   }
 
-  setupServer();
+  setupTcp();
   xTaskCreatePinnedToCore(controlTask, "FlapCtrl", 8192, NULL, 3, NULL, 1);
 
-  Serial.println("系统启动完成！请连接 WiFi 并打开网页控制");
+  Serial.println("系统启动完成！请连接 WiFi (ButterflyDrone) 并启动 APP");
 }
 
 void loop() {
-  server.handleClient();
+  serviceTcp();
   vTaskDelay(5);
 }
