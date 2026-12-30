@@ -1,0 +1,487 @@
+<mujoco model="butterfly_flight">
+  <!--
+    扑翼蝴蝶模型 — 第十二轮按实物照片重建外观 (照片校正: 86g/半展0.4/±20°舵机轴)
+    外观: 四翅(前翅梯形卵形+后翅泪滴尾突) 浅青蓝半透膜+黑碳杆(框2mm/撑1mm视觉放大)
+          黑机身+灰铝板+白泡棉+红前件+黄绿斑 + 尾部腹部
+    物理: 与照片校正版完全一致 — 各body显式inertial保留, 总重86.000g
+    气动: 叶素模型在 Python 端经 xfrc_applied 施加 (见 sim_env.py)
+    坐标系: x=前, y=左, z=上
+  -->
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" iterations="50">
+    <flag contact="disable"/>
+  </option>
+  <compiler angle="radian"/>
+
+  <default>
+    <geom contype="0" conaffinity="0" friction="0.5 0.01 0.01" margin="0.001"/>
+    <joint damping="0.003" armature="0.00005"/>
+    <position kp="3.0" kv="0.08" forcerange="-0.15 0.15"/>
+  </default>
+
+  <asset>
+    <material name="membrane"   rgba="0.37 0.78 0.91 0.72" specular="0.5" shininess="0.3"/>
+    <material name="membrane_h" rgba="0.45 0.83 0.80 0.70" specular="0.5" shininess="0.3"/>
+    <material name="rodmat"     rgba="0.05 0.05 0.05 1"/>
+    <material name="bodymat"    rgba="0.06 0.06 0.07 1"/>
+    <material name="platemat"   rgba="0.75 0.75 0.76 1" specular="0.7" shininess="0.6"/>
+    <material name="foammat"    rgba="0.95 0.95 0.95 1"/>
+    <material name="redmat"     rgba="0.88 0.11 0.14 1"/>
+    <material name="servomat"   rgba="0.10 0.10 0.11 1" specular="0.4" shininess="0.4"/>
+    <material name="patchmat"   rgba="0.95 0.83 0.36 0.9"/>
+    <material name="abdomenmat" rgba="0.20 0.16 0.13 1"/>
+    <mesh name="forewing" vertex="0.0427778 0.193889 0.00075 0.13 0 0.00075 0.175 0.14 0.00075 0.165 0.28 0.00075 0.115 0.4 0.00075 0.045 0.375 0.00075 -0.02 0.3 0.00075 -0.075 0.18 0.00075 -0.09 0.07 0.00075 -0.06 0 0.00075 0.0427778 0.193889 -0.00075 0.13 0 -0.00075 0.175 0.14 -0.00075 0.165 0.28 -0.00075 0.115 0.4 -0.00075 0.045 0.375 -0.00075 -0.02 0.3 -0.00075 -0.075 0.18 -0.00075 -0.09 0.07 -0.00075 -0.06 0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 0 8 9 10 12 11 10 13 12 10 14 13 10 15 14 10 16 15 10 17 16 10 18 17 10 19 18 1 2 12 1 12 11 2 3 13 2 13 12 3 4 14 3 14 13 4 5 15 4 15 14 5 6 16 5 16 15 6 7 17 6 17 16 7 8 18 7 18 17 8 9 19 8 19 18 9 1 11 9 11 19"/>
+    <mesh name="forewingR" vertex="0.0427778 -0.193889 0.00075 -0.06 -0 0.00075 -0.09 -0.07 0.00075 -0.075 -0.18 0.00075 -0.02 -0.3 0.00075 0.045 -0.375 0.00075 0.115 -0.4 0.00075 0.165 -0.28 0.00075 0.175 -0.14 0.00075 0.13 -0 0.00075 0.0427778 -0.193889 -0.00075 -0.06 -0 -0.00075 -0.09 -0.07 -0.00075 -0.075 -0.18 -0.00075 -0.02 -0.3 -0.00075 0.045 -0.375 -0.00075 0.115 -0.4 -0.00075 0.165 -0.28 -0.00075 0.175 -0.14 -0.00075 0.13 -0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 0 8 9 10 12 11 10 13 12 10 14 13 10 15 14 10 16 15 10 17 16 10 18 17 10 19 18 1 2 12 1 12 11 2 3 13 2 13 12 3 4 14 3 14 13 4 5 15 4 15 14 5 6 16 5 16 15 6 7 17 6 17 16 7 8 18 7 18 17 8 9 19 8 19 18 9 1 11 9 11 19"/>
+    <mesh name="hindwing" vertex="-0.114375 0.114375 0.00075 0.02 0 0.00075 -0.03 0.1 0.00075 -0.09 0.19 0.00075 -0.145 0.23 0.00075 -0.235 0.195 0.00075 -0.17 0.14 0.00075 -0.155 0.06 0.00075 -0.11 0 0.00075 -0.114375 0.114375 -0.00075 0.02 0 -0.00075 -0.03 0.1 -0.00075 -0.09 0.19 -0.00075 -0.145 0.23 -0.00075 -0.235 0.195 -0.00075 -0.17 0.14 -0.00075 -0.155 0.06 -0.00075 -0.11 0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 9 11 10 9 12 11 9 13 12 9 14 13 9 15 14 9 16 15 9 17 16 1 2 11 1 11 10 2 3 12 2 12 11 3 4 13 3 13 12 4 5 14 4 14 13 5 6 15 5 15 14 6 7 16 6 16 15 7 8 17 7 17 16 8 1 10 8 10 17"/>
+    <mesh name="hindwingR" vertex="-0.114375 -0.114375 0.00075 -0.11 -0 0.00075 -0.155 -0.06 0.00075 -0.17 -0.14 0.00075 -0.235 -0.195 0.00075 -0.145 -0.23 0.00075 -0.09 -0.19 0.00075 -0.03 -0.1 0.00075 0.02 -0 0.00075 -0.114375 -0.114375 -0.00075 -0.11 -0 -0.00075 -0.155 -0.06 -0.00075 -0.17 -0.14 -0.00075 -0.235 -0.195 -0.00075 -0.145 -0.23 -0.00075 -0.09 -0.19 -0.00075 -0.03 -0.1 -0.00075 0.02 -0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 9 11 10 9 12 11 9 13 12 9 14 13 9 15 14 9 16 15 9 17 16 1 2 11 1 11 10 2 3 12 2 12 11 3 4 13 3 13 12 4 5 14 4 14 13 5 6 15 5 15 14 6 7 16 6 16 15 7 8 17 7 17 16 8 1 10 8 10 17"/>
+    <texture type="skybox" builtin="flat" rgb1="1 1 1" rgb2="1 1 1" width="256" height="256"/>
+    <texture type="skybox" builtin="flat" rgb1="1 1 1" rgb2="1 1 1" width="256" height="256"/>
+    <material name="floormat" rgba="0.55 0.56 0.58 1" specular="0.2" shininess="0.2"/>
+    <material name="trajmat" rgba="0.95 0.28 0.16 1" specular="0.1" shininess="0.1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="box" size="0.5 0.5 0.01" pos="0 0 -0.01"
+          material="floormat" contype="0" conaffinity="0"/>
+    <body name="torso" pos="0 0 0.20">
+      <freejoint name="root"/>
+      <site name="imu" pos="0 0 0" size="0.002"/>
+      <!-- 显式惯量 = 照片校正版 torso(框架+2舵机+ESP32+2S电池) 72.8g 精确保留 -->
+      <inertial pos="0.00302198 0 0.00016484" quat="0 0.70410185 0 0.71009899"
+                mass="0.0728" diaginertia="1.517671e-04 1.150545e-04 7.82207e-05"/>
+      <geom name="torso_geom" type="box" size="0.060 0.050 0.030" pos="0 0 0" material="bodymat"/>
+      <geom name="plate_geom" type="box" size="0.052 0.044 0.0025" pos="0 0 -0.031" material="platemat"/>
+      <geom name="foam_geom" type="box" size="0.017 0.013 0.007" pos="0.006 0 0.037" material="foammat"/>
+      <geom name="nose_geom" type="box" size="0.015 0.010 0.008" pos="0.055 0 0.003" material="redmat"/>
+      <geom name="servoL_geom" type="box" size="0.0115 0.006 0.012" pos="0 0.014 0.007" material="servomat"/>
+      <site name="fc" pos="0.00000 0.00000 0.00012" size="0.001"/>
+      <site name="fn" pos="0.060 0 0" size="0.001"/>
+      <site name="ft" pos="-0.060 0 0" size="0.001"/>
+      <site name="fl" pos="0 0.060 0" size="0.001"/>
+      <site name="fr" pos="0 -0.060 0" size="0.001"/>
+      <geom name="servoR_geom" type="box" size="0.0115 0.006 0.012" pos="0 -0.014 0.007" material="servomat"/>
+
+      <!-- ============ 左翼 ============ -->
+      <body name="drvL" pos="0 0.014 0.004">
+        <joint name="flapDL" type="hinge" axis="0.9397 0.3420 0" range="-1.60 1.60"
+               damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>
+        <body name="wingL" pos="0 0 0">
+          <joint name="flapL" type="hinge" axis="0.9397 0.3420 0" range="-3.14 3.14"
+                 stiffness="12.0" damping="0.0003"/>
+          <inertial pos="0 0.2 0" mass="0.006"
+                    diaginertia="4.70e-4 2.40e-4 2.40e-4"/>
+          <geom name="fore_L" type="mesh" mesh="forewing" material="membrane"/>
+          <geom name="hind_L" type="mesh" mesh="hindwing" material="membrane_h"/>
+          <geom name="rod_L0" type="cylinder" size="0.003 0.0735272" pos="0.1525 0.07 0" quat="0.707107 -0.673186 0.216381 0" material="rodmat"/>
+          <geom name="rod_L1" type="cylinder" size="0.003 0.0701783" pos="0.17 0.21 0" quat="0.707107 -0.70531 -0.0503793 0" material="rodmat"/>
+          <geom name="rod_L2" type="cylinder" size="0.003 0.065" pos="0.14 0.34 0" quat="0.707107 -0.652714 -0.271964 0" material="rodmat"/>
+          <geom name="rod_L3" type="cylinder" size="0.003 0.19373" pos="0.0575 0.215 0" quat="0.707107 -0.675243 0.209873 0" material="rodmat"/>
+          <geom name="rod_L4" type="cylinder" size="0.002 0.12659" pos="0.05 0.16 0" quat="0.707107 -0.111716 -0.698226 0" material="rodmat"/>
+          <geom name="rod_L5" type="cylinder" size="0.002 0.093039" pos="0.0725 0.29 0" quat="0.707107 -0.0760011 -0.703011 0" material="rodmat"/>
+          <geom name="rod_L6" type="cylinder" size="0.0025 0.109772" pos="-0.035 0.095 0" quat="0.707107 -0.611949 -0.354286 0" material="rodmat"/>
+          <geom name="rod_L7" type="cylinder" size="0.0025 0.0340037" pos="-0.1175 0.21 0" quat="0.707107 -0.4159 -0.571863 0" material="rodmat"/>
+          <geom name="rod_L8" type="cylinder" size="0.0025 0.048283" pos="-0.19 0.2125 0" quat="0.707107 0.256288 -0.659027 0" material="rodmat"/>
+          <geom name="rod_L9" type="cylinder" size="0.002 0.0375" pos="-0.1325 0.03 0" quat="0.707107 -0.565685 -0.424264 0" material="rodmat"/>
+          <geom name="rod_L10" type="cylinder" size="0.002 0.0851469" pos="-0.15 0.145 0" quat="0.707107 -0.705887 0.0415227 0" material="rodmat"/>
+          <geom name="patch_L" type="box" size="0.022 0.028 0.0005" pos="0.140 0.310 0.0012" material="patchmat"/>
+          <site name="stL0" pos="0 0.12 0" size="0.0015"/>
+          <site name="stL1" pos="0 0.24 0" size="0.0015"/>
+          <site name="stL2" pos="0 0.36 0" size="0.0015"/>
+        </body>
+      </body>
+
+      <!-- 尾部 = 腹部 (真机无尾翼面, 第十二轮用户确认; 质量1g保留) -->
+      <body name="tail" pos="-0.22 0 0.01">
+        <joint name="elev" type="hinge" axis="0 1 0" range="-0.6 0.6"
+               damping="0.001"/>
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="0.001"
+                  diaginertia="3.3334e-06 1.2e-06 4.5333e-06"/>
+        <geom name="abdomen_geom" type="capsule" size="0.011 0.055"
+              pos="-0.075 0 -0.004" quat="0.7071 0 0.7071 0" material="abdomenmat"/>
+        <site name="stTail" pos="0 0 0" size="0.0015"/>
+      </body>
+
+      <!-- ============ 右翼 (镜像) ============ -->
+      <body name="drvR" pos="0 -0.014 0.004">
+        <joint name="flapDR" type="hinge" axis="0.9397 -0.3420 0" range="-1.60 1.60"
+               damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>
+        <body name="wingR" pos="0 0 0">
+          <joint name="flapR" type="hinge" axis="0.9397 -0.3420 0" range="-3.14 3.14"
+                 stiffness="12.0" damping="0.0003"/>
+          <inertial pos="0 -0.2 0" mass="0.006"
+                    diaginertia="4.70e-4 2.40e-4 2.40e-4"/>
+          <geom name="fore_R" type="mesh" mesh="forewingR" material="membrane"/>
+          <geom name="hind_R" type="mesh" mesh="hindwingR" material="membrane_h"/>
+          <geom name="rod_R0" type="cylinder" size="0.003 0.0735272" pos="0.1525 -0.07 0" quat="0.707107 0.673186 0.216381 -0" material="rodmat"/>
+          <geom name="rod_R1" type="cylinder" size="0.003 0.0701783" pos="0.17 -0.21 0" quat="0.707107 0.70531 -0.0503793 0" material="rodmat"/>
+          <geom name="rod_R2" type="cylinder" size="0.003 0.065" pos="0.14 -0.34 0" quat="0.707107 0.652714 -0.271964 0" material="rodmat"/>
+          <geom name="rod_R3" type="cylinder" size="0.003 0.19373" pos="0.0575 -0.215 0" quat="0.707107 0.675243 0.209873 -0" material="rodmat"/>
+          <geom name="rod_R4" type="cylinder" size="0.002 0.12659" pos="0.05 -0.16 0" quat="0.707107 0.111716 -0.698226 0" material="rodmat"/>
+          <geom name="rod_R5" type="cylinder" size="0.002 0.093039" pos="0.0725 -0.29 0" quat="0.707107 0.0760011 -0.703011 0" material="rodmat"/>
+          <geom name="rod_R6" type="cylinder" size="0.0025 0.109772" pos="-0.035 -0.095 0" quat="0.707107 0.611949 -0.354286 0" material="rodmat"/>
+          <geom name="rod_R7" type="cylinder" size="0.0025 0.0340037" pos="-0.1175 -0.21 0" quat="0.707107 0.4159 -0.571863 0" material="rodmat"/>
+          <geom name="rod_R8" type="cylinder" size="0.0025 0.048283" pos="-0.19 -0.2125 0" quat="0.707107 -0.256288 -0.659027 0" material="rodmat"/>
+          <geom name="rod_R9" type="cylinder" size="0.002 0.0375" pos="-0.1325 -0.03 0" quat="0.707107 0.565685 -0.424264 0" material="rodmat"/>
+          <geom name="rod_R10" type="cylinder" size="0.002 0.0851469" pos="-0.15 -0.145 0" quat="0.707107 0.705887 0.0415227 -0" material="rodmat"/>
+          <geom name="patch_R" type="box" size="0.022 0.028 0.0005" pos="0.140 -0.310 0.0012" material="patchmat"/>
+          <site name="stR0" pos="0 -0.12 0" size="0.0015"/>
+          <site name="stR1" pos="0 -0.24 0" size="0.0015"/>
+          <site name="stR2" pos="0 -0.36 0" size="0.0015"/>
+        </body>
+      </body>
+    </body>
+    <!-- ===== 显示专用自驱动扑翼 (第十二轮) =====
+         MJCF 无时变控制信号, mujoco-simulate.exe 亦无外部控制接口(已探测:
+         无 socket/信号发生器/轨迹回放), 故用 world 弹簧振荡器作扑翼时钟:
+         springref 预载 → 从静止自启动正弦, joint 等式 1:1 驱动左右舵机段。
+         真实气动+控制器仿真在 Python 端 (sim_env.py)。 -->
+    <body name="clk" pos="0 0 0.20">
+      <joint name="clk" type="slide" axis="1 0 0" range="-3 3"
+             stiffness="340" springref="0.62" damping="0"/>
+      <inertial pos="0 0 0" mass="0.5" diaginertia="1e-6 1e-6 1e-6"/>
+    </body>
+      <!-- 运动轨迹: 预仿真路径烘入的红色球列 (确定性仿真下与真实飞行精确重合) -->
+    <geom name="traj000" type="sphere" pos="0.0000 0.0000 0.2000" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj001" type="sphere" pos="0.0068 0.0000 0.2006" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj002" type="sphere" pos="0.0214 0.0004 0.1862" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj003" type="sphere" pos="0.0432 0.0017 0.1889" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj004" type="sphere" pos="0.0675 0.0042 0.2091" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj005" type="sphere" pos="0.0915 0.0079 0.2166" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj006" type="sphere" pos="0.1192 0.0135 0.2014" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj007" type="sphere" pos="0.1435 0.0196 0.1849" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj008" type="sphere" pos="0.1706 0.0280 0.1911" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj009" type="sphere" pos="0.1959 0.0372 0.2115" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj010" type="sphere" pos="0.2207 0.0475 0.2149" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj011" type="sphere" pos="0.2467 0.0601 0.1969" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj012" type="sphere" pos="0.2693 0.0723 0.1838" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj013" type="sphere" pos="0.2941 0.0875 0.1939" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj014" type="sphere" pos="0.3160 0.1023 0.2133" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj015" type="sphere" pos="0.3381 0.1190 0.2125" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj016" type="sphere" pos="0.3597 0.1372 0.1926" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj017" type="sphere" pos="0.3788 0.1548 0.1834" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj018" type="sphere" pos="0.3993 0.1758 0.1971" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj019" type="sphere" pos="0.4165 0.1952 0.2144" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj020" type="sphere" pos="0.4343 0.2175 0.2095" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj021" type="sphere" pos="0.4503 0.2398 0.1889" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj022" type="sphere" pos="0.4648 0.2621 0.1837" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj023" type="sphere" pos="0.4793 0.2873 0.2005" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj024" type="sphere" pos="0.4911 0.3102 0.2147" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj025" type="sphere" pos="0.5030 0.3367 0.2059" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj026" type="sphere" pos="0.5128 0.3615 0.1858" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj027" type="sphere" pos="0.5215 0.3875 0.1848" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj028" type="sphere" pos="0.5293 0.4149 0.2038" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj029" type="sphere" pos="0.5351 0.4402 0.2143" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj030" type="sphere" pos="0.5402 0.4691 0.2018" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj031" type="sphere" pos="0.5434 0.4950 0.1834" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj032" type="sphere" pos="0.5455 0.5230 0.1866" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj033" type="sphere" pos="0.5462 0.5508 0.2068" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj034" type="sphere" pos="0.5456 0.5773 0.2132" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj035" type="sphere" pos="0.5434 0.6064 0.1974" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj036" type="sphere" pos="0.5402 0.6320 0.1818" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj037" type="sphere" pos="0.5352 0.6603 0.1890" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj038" type="sphere" pos="0.5292 0.6866 0.2091" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj039" type="sphere" pos="0.5219 0.7128 0.2114" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj040" type="sphere" pos="0.5127 0.7401 0.1931" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj041" type="sphere" pos="0.5033 0.7641 0.1810" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj042" type="sphere" pos="0.4913 0.7907 0.1919" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj043" type="sphere" pos="0.4793 0.8141 0.2108" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj044" type="sphere" pos="0.4653 0.8383 0.2090" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj045" type="sphere" pos="0.4500 0.8619 0.1890" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj046" type="sphere" pos="0.4348 0.8831 0.1808" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj047" type="sphere" pos="0.4165 0.9059 0.1953" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj048" type="sphere" pos="0.3994 0.9254 0.2117" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj049" type="sphere" pos="0.3794 0.9459 0.2059" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj050" type="sphere" pos="0.3594 0.9644 0.1855" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj051" type="sphere" pos="0.3389 0.9816 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj052" type="sphere" pos="0.3158 0.9991 0.1987" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj053" type="sphere" pos="0.2945 1.0137 0.2119" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj054" type="sphere" pos="0.2696 1.0288 0.2022" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj055" type="sphere" pos="0.2463 1.0415 0.1827" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj056" type="sphere" pos="0.2215 1.0534 0.1827" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj057" type="sphere" pos="0.1954 1.0644 0.2020" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj058" type="sphere" pos="0.1709 1.0733 0.2114" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj059" type="sphere" pos="0.1429 1.0819 0.1981" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj060" type="sphere" pos="0.1177 1.0883 0.1806" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj061" type="sphere" pos="0.0900 1.0939 0.1847" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj062" type="sphere" pos="0.0628 1.0980 0.2048" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj063" type="sphere" pos="0.0363 1.1006 0.2103" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj064" type="sphere" pos="0.0072 1.1020 0.1939" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj065" type="sphere" pos="-0.0185 1.1020 0.1793" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj066" type="sphere" pos="-0.0473 1.1005 0.1874" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj067" type="sphere" pos="-0.0740 1.0979 0.2071" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj068" type="sphere" pos="-0.1010 1.0938 0.2084" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj069" type="sphere" pos="-0.1290 1.0880 0.1898" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj070" type="sphere" pos="-0.1540 1.0816 0.1787" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj071" type="sphere" pos="-0.1819 1.0730 0.1905" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj072" type="sphere" pos="-0.2065 1.0640 0.2087" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj073" type="sphere" pos="-0.2323 1.0531 0.2059" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj074" type="sphere" pos="-0.2574 1.0409 0.1860" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj075" type="sphere" pos="-0.2805 1.0284 0.1789" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj076" type="sphere" pos="-0.3053 1.0131 0.1940" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj077" type="sphere" pos="-0.3266 0.9986 0.2096" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj078" type="sphere" pos="-0.3495 0.9812 0.2029" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj079" type="sphere" pos="-0.3702 0.9637 0.1828" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj080" type="sphere" pos="-0.3899 0.9454 0.1798" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj081" type="sphere" pos="-0.4099 0.9248 0.1975" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj082" type="sphere" pos="-0.4270 0.9054 0.2097" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj083" type="sphere" pos="-0.4451 0.8826 0.1992" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj084" type="sphere" pos="-0.4604 0.8612 0.1803" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj085" type="sphere" pos="-0.4754 0.8379 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj086" type="sphere" pos="-0.4894 0.8135 0.2008" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj087" type="sphere" pos="-0.5013 0.7903 0.2092" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj088" type="sphere" pos="-0.5132 0.7636 0.1953" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj089" type="sphere" pos="-0.5226 0.7395 0.1786" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj090" type="sphere" pos="-0.5316 0.7125 0.1837" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj091" type="sphere" pos="-0.5389 0.6862 0.2036" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj092" type="sphere" pos="-0.5449 0.6602 0.2080" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj093" type="sphere" pos="-0.5498 0.6316 0.1912" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj094" type="sphere" pos="-0.5529 0.6061 0.1776" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj095" type="sphere" pos="-0.5550 0.5773 0.1865" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj096" type="sphere" pos="-0.5556 0.5507 0.2058" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj097" type="sphere" pos="-0.5549 0.5232 0.2061" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj098" type="sphere" pos="-0.5526 0.4949 0.1872" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj099" type="sphere" pos="-0.5494 0.4692 0.1773" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj100" type="sphere" pos="-0.5442 0.4405 0.1898" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj101" type="sphere" pos="-0.5384 0.4151 0.2073" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj102" type="sphere" pos="-0.5306 0.3880 0.2036" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj103" type="sphere" pos="-0.5217 0.3618 0.1837" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj104" type="sphere" pos="-0.5120 0.3372 0.1777" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj105" type="sphere" pos="-0.5000 0.3109 0.1934" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj106" type="sphere" pos="-0.4882 0.2879 0.2080" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj107" type="sphere" pos="-0.4737 0.2630 0.2004" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj108" type="sphere" pos="-0.4590 0.2405 0.1807" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj109" type="sphere" pos="-0.4431 0.2185 0.1788" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj110" type="sphere" pos="-0.4252 0.1963 0.1968" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj111" type="sphere" pos="-0.4080 0.1769 0.2080" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj112" type="sphere" pos="-0.3876 0.1561 0.1967" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj113" type="sphere" pos="-0.3683 0.1383 0.1784" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj114" type="sphere" pos="-0.3469 0.1205 0.1805" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj115" type="sphere" pos="-0.3246 0.1038 0.2000" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj116" type="sphere" pos="-0.3028 0.0890 0.2073" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj117" type="sphere" pos="-0.2778 0.0739 0.1927" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj118" type="sphere" pos="-0.2551 0.0616 0.1768" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj119" type="sphere" pos="-0.2294 0.0494 0.1829" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj120" type="sphere" pos="-0.2043 0.0389 0.2026" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj121" type="sphere" pos="-0.1789 0.0298 0.2059" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj122" type="sphere" pos="-0.1513 0.0214 0.1886" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj123" type="sphere" pos="-0.1263 0.0151 0.1760" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj124" type="sphere" pos="-0.0979 0.0095 0.1858" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj125" type="sphere" pos="-0.0717 0.0057 0.2045" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj126" type="sphere" pos="-0.0441 0.0031 0.2038" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj127" type="sphere" pos="-0.0159 0.0018 0.1847" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj128" type="sphere" pos="0.0102 0.0019 0.1757" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj129" type="sphere" pos="0.0392 0.0035 0.1890" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj130" type="sphere" pos="0.0651 0.0062 0.2057" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj131" type="sphere" pos="0.0932 0.0106 0.2010" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj132" type="sphere" pos="0.1201 0.0161 0.1812" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj133" type="sphere" pos="0.1459 0.0228 0.1762" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj134" type="sphere" pos="0.1734 0.0315 0.1924" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj135" type="sphere" pos="0.1977 0.0404 0.2061" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj136" type="sphere" pos="0.2243 0.0518 0.1976" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj137" type="sphere" pos="0.2484 0.0635 0.1783" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj138" type="sphere" pos="0.2723 0.0767 0.1773" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj139" type="sphere" pos="0.2965 0.0917 0.1956" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj140" type="sphere" pos="0.3180 0.1065 0.2058" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj141" type="sphere" pos="0.3411 0.1242 0.1937" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj142" type="sphere" pos="0.3611 0.1411 0.1760" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj143" type="sphere" pos="0.3816 0.1603 0.1791" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj144" type="sphere" pos="0.4008 0.1803 0.1985" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj145" type="sphere" pos="0.4183 0.2003 0.2048" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj146" type="sphere" pos="0.4363 0.2232 0.1895" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj147" type="sphere" pos="0.4513 0.2442 0.1745" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj148" type="sphere" pos="0.4667 0.2684 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj149" type="sphere" pos="0.4801 0.2919 0.2008" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj150" type="sphere" pos="0.4924 0.3162 0.2030" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj151" type="sphere" pos="0.5040 0.3424 0.1853" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj152" type="sphere" pos="0.5133 0.3665 0.1737" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj153" type="sphere" pos="0.5224 0.3941 0.1843" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj154" type="sphere" pos="0.5295 0.4196 0.2024" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj155" type="sphere" pos="0.5355 0.4469 0.2006" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj156" type="sphere" pos="0.5402 0.4745 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj157" type="sphere" pos="0.5433 0.5006 0.1735" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj158" type="sphere" pos="0.5453 0.5296 0.1874" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj159" type="sphere" pos="0.5458 0.5556 0.2032" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj160" type="sphere" pos="0.5449 0.5842 0.1976" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj161" type="sphere" pos="0.5427 0.6114 0.1780" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj162" type="sphere" pos="0.5392 0.6380 0.1740" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj163" type="sphere" pos="0.5340 0.6663 0.1907" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj164" type="sphere" pos="0.5281 0.6916 0.2034" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj165" type="sphere" pos="0.5200 0.7195 0.1940" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj166" type="sphere" pos="0.5114 0.7447 0.1752" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj167" type="sphere" pos="0.5012 0.7702 0.1752" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj168" type="sphere" pos="0.4894 0.7959 0.1938" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj169" type="sphere" pos="0.4773 0.8192 0.2029" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj170" type="sphere" pos="0.4625 0.8443 0.1900" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj171" type="sphere" pos="0.4482 0.8661 0.1731" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj172" type="sphere" pos="0.4316 0.8890 0.1771" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj173" type="sphere" pos="0.4142 0.9104 0.1964" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj174" type="sphere" pos="0.3965 0.9303 0.2017" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj175" type="sphere" pos="0.3760 0.9509 0.1859" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj176" type="sphere" pos="0.3570 0.9684 0.1718" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj177" type="sphere" pos="0.3348 0.9867 0.1796" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj178" type="sphere" pos="0.3133 1.0028 0.1985" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj179" type="sphere" pos="0.2906 1.0181 0.1998" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj180" type="sphere" pos="0.2661 1.0327 0.1818" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj181" type="sphere" pos="0.2432 1.0450 0.1711" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj182" type="sphere" pos="0.2169 1.0574 0.1825" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj183" type="sphere" pos="0.1926 1.0675 0.2000" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj184" type="sphere" pos="0.1662 1.0769 0.1973" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj185" type="sphere" pos="0.1395 1.0849 0.1781" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj186" type="sphere" pos="0.1139 1.0912 0.1712" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj187" type="sphere" pos="0.0854 1.0967 0.1858" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj188" type="sphere" pos="0.0597 1.1004 0.2007" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj189" type="sphere" pos="0.0312 1.1030 0.1942" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj190" type="sphere" pos="0.0041 1.1042 0.1749" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj191" type="sphere" pos="-0.0229 1.1040 0.1720" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj192" type="sphere" pos="-0.0515 1.1023 0.1891" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj193" type="sphere" pos="-0.0773 1.0996 0.2008" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj194" type="sphere" pos="-0.1060 1.0950 0.1907" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj195" type="sphere" pos="-0.1319 1.0895 0.1724" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj196" type="sphere" pos="-0.1586 1.0825 0.1735" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj197" type="sphere" pos="-0.1854 1.0740 0.1921" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj198" type="sphere" pos="-0.2100 1.0648 0.2003" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj199" type="sphere" pos="-0.2367 1.0533 0.1868" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj200" type="sphere" pos="-0.2600 1.0418 0.1707" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj201" type="sphere" pos="-0.2848 1.0280 0.1756" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj202" type="sphere" pos="-0.3080 1.0136 0.1948" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj203" type="sphere" pos="-0.3301 0.9983 0.1990" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj204" type="sphere" pos="-0.3529 0.9807 0.1828" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj205" type="sphere" pos="-0.3726 0.9639 0.1696" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj206" type="sphere" pos="-0.3935 0.9441 0.1783" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj207" type="sphere" pos="-0.4120 0.9249 0.1968" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj208" type="sphere" pos="-0.4300 0.9041 0.1972" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj209" type="sphere" pos="-0.4474 0.8818 0.1790" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj210" type="sphere" pos="-0.4624 0.8605 0.1693" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj211" type="sphere" pos="-0.4779 0.8360 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj212" type="sphere" pos="-0.4909 0.8133 0.1982" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj213" type="sphere" pos="-0.5035 0.7881 0.1946" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj214" type="sphere" pos="-0.5146 0.7628 0.1755" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj215" type="sphere" pos="-0.5240 0.7380 0.1697" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj216" type="sphere" pos="-0.5330 0.7106 0.1848" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj217" type="sphere" pos="-0.5398 0.6855 0.1989" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj218" type="sphere" pos="-0.5459 0.6575 0.1916" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj219" type="sphere" pos="-0.5503 0.6309 0.1726" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj220" type="sphere" pos="-0.5534 0.6040 0.1707" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj221" type="sphere" pos="-0.5553 0.5756 0.1881" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj222" type="sphere" pos="-0.5557 0.5496 0.1990" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj223" type="sphere" pos="-0.5546 0.5206 0.1880" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj224" type="sphere" pos="-0.5524 0.4943 0.1704" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj225" type="sphere" pos="-0.5487 0.4668 0.1724" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj226" type="sphere" pos="-0.5436 0.4394 0.1912" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj227" type="sphere" pos="-0.5375 0.4137 0.1983" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj228" type="sphere" pos="-0.5293 0.3859 0.1842" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj229" type="sphere" pos="-0.5208 0.3613 0.1689" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj230" type="sphere" pos="-0.5101 0.3350 0.1748" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj231" type="sphere" pos="-0.4987 0.3104 0.1937" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj232" type="sphere" pos="-0.4862 0.2865 0.1969" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj233" type="sphere" pos="-0.4715 0.2618 0.1803" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj234" type="sphere" pos="-0.4573 0.2402 0.1681" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj235" type="sphere" pos="-0.4402 0.2170 0.1776" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj236" type="sphere" pos="-0.4234 0.1964 0.1956" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj237" type="sphere" pos="-0.4049 0.1758 0.1949" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj238" type="sphere" pos="-0.3850 0.1559 0.1766" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj239" type="sphere" pos="-0.3656 0.1383 0.1679" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj240" type="sphere" pos="-0.3432 0.1200 0.1808" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj241" type="sphere" pos="-0.3223 0.1044 0.1968" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj242" type="sphere" pos="-0.2987 0.0887 0.1923" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj243" type="sphere" pos="-0.2751 0.0747 0.1733" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj244" type="sphere" pos="-0.2515 0.0622 0.1684" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj245" type="sphere" pos="-0.2254 0.0500 0.1841" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj246" type="sphere" pos="-0.2014 0.0402 0.1973" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj247" type="sphere" pos="-0.1742 0.0306 0.1891" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj248" type="sphere" pos="-0.1485 0.0230 0.1705" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj249" type="sphere" pos="-0.1220 0.0166 0.1696" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj250" type="sphere" pos="-0.0941 0.0113 0.1872" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj251" type="sphere" pos="-0.0683 0.0077 0.1971" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj252" type="sphere" pos="-0.0393 0.0052 0.1854" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj253" type="sphere" pos="-0.0131 0.0042 0.1684" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj254" type="sphere" pos="0.0149 0.0045 0.1713" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj255" type="sphere" pos="0.0426 0.0062 0.1900" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj256" type="sphere" pos="0.0690 0.0092 0.1961" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj257" type="sphere" pos="0.0975 0.0139 0.1814" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj258" type="sphere" pos="0.1230 0.0193 0.1670" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj259" type="sphere" pos="0.1505 0.0267 0.1737" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj260" type="sphere" pos="0.1763 0.0350 0.1923" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj261" type="sphere" pos="0.2017 0.0446 0.1945" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj262" type="sphere" pos="0.2279 0.0561 0.1775" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj263" type="sphere" pos="0.2512 0.0676 0.1662" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj264" type="sphere" pos="0.2764 0.0818 0.1764" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj265" type="sphere" pos="0.2988 0.0959 0.1939" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj266" type="sphere" pos="0.3217 0.1119 0.1922" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj267" type="sphere" pos="0.3437 0.1291 0.1737" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj268" type="sphere" pos="0.3637 0.1462 0.1660" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj269" type="sphere" pos="0.3847 0.1662 0.1795" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj270" type="sphere" pos="0.4027 0.1851 0.1947" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj271" type="sphere" pos="0.4212 0.2068 0.1893" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj272" type="sphere" pos="0.4380 0.2283 0.1704" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj273" type="sphere" pos="0.4534 0.2503 0.1666" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj274" type="sphere" pos="0.4686 0.2747 0.1826" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj275" type="sphere" pos="0.4814 0.2974 0.1949" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj276" type="sphere" pos="0.4942 0.3233 0.1858" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj277" type="sphere" pos="0.5049 0.3478 0.1677" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj278" type="sphere" pos="0.5146 0.3735 0.1677" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj279" type="sphere" pos="0.5232 0.4004 0.1856" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj280" type="sphere" pos="0.5300 0.4258 0.1944" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj281" type="sphere" pos="0.5360 0.4542 0.1820" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj282" type="sphere" pos="0.5402 0.4801 0.1657" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj283" type="sphere" pos="0.5433 0.5081 0.1695" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj284" type="sphere" pos="0.5450 0.5356 0.1881" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj285" type="sphere" pos="0.5454 0.5624 0.1932" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj286" type="sphere" pos="0.5442 0.5912 0.1779" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj287" type="sphere" pos="0.5419 0.6171 0.1643" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj288" type="sphere" pos="0.5379 0.6455 0.1719" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj289" type="sphere" pos="0.5329 0.6720 0.1901" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj290" type="sphere" pos="0.5264 0.6986 0.1913" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj291" type="sphere" pos="0.5183 0.7259 0.1740" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj292" type="sphere" pos="0.5096 0.7505 0.1636" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj293" type="sphere" pos="0.4987 0.7773 0.1746" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj294" type="sphere" pos="0.4875 0.8012 0.1914" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj295" type="sphere" pos="0.4743 0.8260 0.1888" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj296" type="sphere" pos="0.4600 0.8498 0.1703" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj297" type="sphere" pos="0.4454 0.8719 0.1636" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj298" type="sphere" pos="0.4281 0.8951 0.1777" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+    <geom name="traj299" type="sphere" pos="0.4116 0.9153 0.1921" size="0.016" material="trajmat" contype="0" conaffinity="0"/>
+  </worldbody>
+
+  <actuator>
+    <!-- 升力: 精确配平 0.086kg×9.81=0.8434N; 竖直阻力 0.15 -->
+    <general name="lift"  site="fc" gear="0 0 1" biastype="affine" forcelimited="false"
+             biasprm="0.8434 0 -0.15"/>
+    <!-- 前推 0.55N + 纵向阻力 1.00 → 终端 0.55 m/s (K方案: 低漂移+R0.55m大圆) -->
+    <general name="fwd"   site="fc" gear="1 0 0" biastype="affine" forcelimited="false"
+             biasprm="0.55 0 -1.00"/>
+    <!-- 侧向阻力 (无常数) -->
+    <general name="lat"   site="fc" gear="0 1 0" biastype="affine" forcelimited="false"
+             biasprm="0 0 -2.00"/>
+    <!-- 偏航力偶: 鼻+y / 尾-y, 常数0.15N×0.12m臂=0.018N·m; 阻尼系数2.5 -->
+    <general name="yawN"  site="fn" gear="0 1 0" biastype="affine" forcelimited="false"
+             biasprm="0.15 0 -2.5"/>
+    <general name="yawT"  site="ft" gear="0 -1 0" biastype="affine" forcelimited="false"
+             biasprm="0.15 0 -2.5"/>
+    <!-- 俯仰阻尼 = 纯力矩 (方案B修正, 见 asymmetry_robustness.md 第七节):
+         旧设计 gear="0 0 ±1"(力) 对平移不抵消 -> 意外产生 2×150 的垂直阻尼(D=400),
+         高度稳定性是设计意外。改为6维 gear 的纯力矩部分后只提供姿态阻尼,
+         垂直阻尼回到升力项 0.15 (高度对升力平衡敏感, 属真实物理)。
+         当量保持: 原力臂0.06m×150 → 每只 0.54 N·m·s/rad, 两只合计 1.08 -->
+    <general name="pitN"  site="fn" gear="0 0 0 0 1 0" biastype="affine" forcelimited="false"
+             biasprm="0 0 -0.54"/>
+    <general name="pitT"  site="ft" gear="0 0 0 0 1 0" biastype="affine" forcelimited="false"
+             biasprm="0 0 -0.54"/>
+    <!-- 滚转阻尼 = 纯力矩: 原 0.06×50 → 每只 0.18, 合计 0.36 -->
+    <general name="rolL"  site="fl" gear="0 0 0 1 0 0" biastype="affine" forcelimited="false"
+             biasprm="0 0 -0.18"/>
+    <general name="rolR"  site="fr" gear="0 0 0 1 0 0" biastype="affine" forcelimited="false"
+             biasprm="0 0 -0.18"/>
+  </actuator>
+
+  <sensor>
+    <framequat name="torso_quat" objtype="body" objname="torso"/>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="acc" site="imu"/>
+  </sensor>
+  <equality>
+    <joint joint1="clk" joint2="flapDL" polycoef="0.62 1"/>
+    <joint joint1="clk" joint2="flapDR" polycoef="0.62 -1"/>
+  </equality>
+</mujoco>

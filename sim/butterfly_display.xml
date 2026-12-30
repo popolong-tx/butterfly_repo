@@ -1,0 +1,149 @@
+<mujoco model="butterfly_display">
+  <!--
+    扑翼蝴蝶模型 — 第十二轮按实物照片重建外观 (照片校正: 86g/半展0.4/±20°舵机轴)
+    外观: 四翅(前翅梯形卵形+后翅泪滴尾突) 浅青蓝半透膜+黑碳杆(框2mm/撑1mm视觉放大)
+          黑机身+灰铝板+白泡棉+红前件+黄绿斑 + 尾部腹部
+    物理: 与照片校正版完全一致 — 各body显式inertial保留, 总重86.000g
+    气动: 叶素模型在 Python 端经 xfrc_applied 施加 (见 sim_env.py)
+    坐标系: x=前, y=左, z=上
+  -->
+  <option timestep="0.001" gravity="0 0 0" integrator="implicitfast" cone="elliptic" iterations="50">
+    <flag contact="disable"/>
+  </option>
+  <compiler angle="radian"/>
+
+  <default>
+    <geom contype="0" conaffinity="0" friction="0.5 0.01 0.01" margin="0.001"/>
+    <joint damping="0.003" armature="0.00005"/>
+    <position kp="3.0" kv="0.08" forcerange="-0.15 0.15"/>
+  </default>
+
+  <asset>
+    <material name="membrane"   rgba="0.37 0.78 0.91 0.72" specular="0.5" shininess="0.3"/>
+    <material name="membrane_h" rgba="0.45 0.83 0.80 0.70" specular="0.5" shininess="0.3"/>
+    <material name="rodmat"     rgba="0.05 0.05 0.05 1"/>
+    <material name="bodymat"    rgba="0.06 0.06 0.07 1"/>
+    <material name="platemat"   rgba="0.75 0.75 0.76 1" specular="0.7" shininess="0.6"/>
+    <material name="foammat"    rgba="0.95 0.95 0.95 1"/>
+    <material name="redmat"     rgba="0.88 0.11 0.14 1"/>
+    <material name="servomat"   rgba="0.10 0.10 0.11 1" specular="0.4" shininess="0.4"/>
+    <material name="patchmat"   rgba="0.95 0.83 0.36 0.9"/>
+    <material name="abdomenmat" rgba="0.20 0.16 0.13 1"/>
+    <mesh name="forewing" vertex="0.0427778 0.193889 0.00075 0.13 0 0.00075 0.175 0.14 0.00075 0.165 0.28 0.00075 0.115 0.4 0.00075 0.045 0.375 0.00075 -0.02 0.3 0.00075 -0.075 0.18 0.00075 -0.09 0.07 0.00075 -0.06 0 0.00075 0.0427778 0.193889 -0.00075 0.13 0 -0.00075 0.175 0.14 -0.00075 0.165 0.28 -0.00075 0.115 0.4 -0.00075 0.045 0.375 -0.00075 -0.02 0.3 -0.00075 -0.075 0.18 -0.00075 -0.09 0.07 -0.00075 -0.06 0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 0 8 9 10 12 11 10 13 12 10 14 13 10 15 14 10 16 15 10 17 16 10 18 17 10 19 18 1 2 12 1 12 11 2 3 13 2 13 12 3 4 14 3 14 13 4 5 15 4 15 14 5 6 16 5 16 15 6 7 17 6 17 16 7 8 18 7 18 17 8 9 19 8 19 18 9 1 11 9 11 19"/>
+    <mesh name="forewingR" vertex="0.0427778 -0.193889 0.00075 -0.06 -0 0.00075 -0.09 -0.07 0.00075 -0.075 -0.18 0.00075 -0.02 -0.3 0.00075 0.045 -0.375 0.00075 0.115 -0.4 0.00075 0.165 -0.28 0.00075 0.175 -0.14 0.00075 0.13 -0 0.00075 0.0427778 -0.193889 -0.00075 -0.06 -0 -0.00075 -0.09 -0.07 -0.00075 -0.075 -0.18 -0.00075 -0.02 -0.3 -0.00075 0.045 -0.375 -0.00075 0.115 -0.4 -0.00075 0.165 -0.28 -0.00075 0.175 -0.14 -0.00075 0.13 -0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 0 8 9 10 12 11 10 13 12 10 14 13 10 15 14 10 16 15 10 17 16 10 18 17 10 19 18 1 2 12 1 12 11 2 3 13 2 13 12 3 4 14 3 14 13 4 5 15 4 15 14 5 6 16 5 16 15 6 7 17 6 17 16 7 8 18 7 18 17 8 9 19 8 19 18 9 1 11 9 11 19"/>
+    <mesh name="hindwing" vertex="-0.114375 0.114375 0.00075 0.02 0 0.00075 -0.03 0.1 0.00075 -0.09 0.19 0.00075 -0.145 0.23 0.00075 -0.235 0.195 0.00075 -0.17 0.14 0.00075 -0.155 0.06 0.00075 -0.11 0 0.00075 -0.114375 0.114375 -0.00075 0.02 0 -0.00075 -0.03 0.1 -0.00075 -0.09 0.19 -0.00075 -0.145 0.23 -0.00075 -0.235 0.195 -0.00075 -0.17 0.14 -0.00075 -0.155 0.06 -0.00075 -0.11 0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 9 11 10 9 12 11 9 13 12 9 14 13 9 15 14 9 16 15 9 17 16 1 2 11 1 11 10 2 3 12 2 12 11 3 4 13 3 13 12 4 5 14 4 14 13 5 6 15 5 15 14 6 7 16 6 16 15 7 8 17 7 17 16 8 1 10 8 10 17"/>
+    <mesh name="hindwingR" vertex="-0.114375 -0.114375 0.00075 -0.11 -0 0.00075 -0.155 -0.06 0.00075 -0.17 -0.14 0.00075 -0.235 -0.195 0.00075 -0.145 -0.23 0.00075 -0.09 -0.19 0.00075 -0.03 -0.1 0.00075 0.02 -0 0.00075 -0.114375 -0.114375 -0.00075 -0.11 -0 -0.00075 -0.155 -0.06 -0.00075 -0.17 -0.14 -0.00075 -0.235 -0.195 -0.00075 -0.145 -0.23 -0.00075 -0.09 -0.19 -0.00075 -0.03 -0.1 -0.00075 0.02 -0 -0.00075" face="0 1 2 0 2 3 0 3 4 0 4 5 0 5 6 0 6 7 0 7 8 9 11 10 9 12 11 9 13 12 9 14 13 9 15 14 9 16 15 9 17 16 1 2 11 1 11 10 2 3 12 2 12 11 3 4 13 3 13 12 4 5 14 4 14 13 5 6 15 5 15 14 6 7 16 6 16 15 7 8 17 7 17 16 8 1 10 8 10 17"/>
+    <texture type="skybox" builtin="flat" rgb1="1 1 1" rgb2="1 1 1" width="256" height="256"/>
+  </asset>
+
+  <worldbody>
+    <body name="torso" pos="0 0 0.20">
+      <freejoint name="root"/>
+      <site name="imu" pos="0 0 0" size="0.002"/>
+      <!-- 显式惯量 = 照片校正版 torso(框架+2舵机+ESP32+2S电池) 72.8g 精确保留 -->
+      <inertial pos="0.00302198 0 0.00016484" quat="0 0.70410185 0 0.71009899"
+                mass="0.0728" diaginertia="1.517671e-04 1.150545e-04 7.82207e-05"/>
+      <geom name="torso_geom" type="box" size="0.060 0.050 0.030" pos="0 0 0" material="bodymat"/>
+      <geom name="plate_geom" type="box" size="0.052 0.044 0.0025" pos="0 0 -0.031" material="platemat"/>
+      <geom name="foam_geom" type="box" size="0.017 0.013 0.007" pos="0.006 0 0.037" material="foammat"/>
+      <geom name="nose_geom" type="box" size="0.015 0.010 0.008" pos="0.055 0 0.003" material="redmat"/>
+      <geom name="servoL_geom" type="box" size="0.0115 0.006 0.012" pos="0 0.014 0.007" material="servomat"/>
+      <geom name="servoR_geom" type="box" size="0.0115 0.006 0.012" pos="0 -0.014 0.007" material="servomat"/>
+
+      <!-- ============ 左翼 ============ -->
+      <body name="drvL" pos="0 0.014 0.004">
+        <joint name="flapDL" type="hinge" axis="0.9397 0.3420 0" range="-1.60 1.60"
+               damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>
+        <body name="wingL" pos="0 0 0">
+          <joint name="flapL" type="hinge" axis="0.9397 0.3420 0" range="-3.14 3.14"
+                 stiffness="12.0" damping="0.0003"/>
+          <inertial pos="0 0.2 0" mass="0.006"
+                    diaginertia="4.70e-4 2.40e-4 2.40e-4"/>
+          <geom name="fore_L" type="mesh" mesh="forewing" material="membrane"/>
+          <geom name="hind_L" type="mesh" mesh="hindwing" material="membrane_h"/>
+          <geom name="rod_L0" type="cylinder" size="0.003 0.0735272" pos="0.1525 0.07 0" quat="0.707107 -0.673186 0.216381 0" material="rodmat"/>
+          <geom name="rod_L1" type="cylinder" size="0.003 0.0701783" pos="0.17 0.21 0" quat="0.707107 -0.70531 -0.0503793 0" material="rodmat"/>
+          <geom name="rod_L2" type="cylinder" size="0.003 0.065" pos="0.14 0.34 0" quat="0.707107 -0.652714 -0.271964 0" material="rodmat"/>
+          <geom name="rod_L3" type="cylinder" size="0.003 0.19373" pos="0.0575 0.215 0" quat="0.707107 -0.675243 0.209873 0" material="rodmat"/>
+          <geom name="rod_L4" type="cylinder" size="0.002 0.12659" pos="0.05 0.16 0" quat="0.707107 -0.111716 -0.698226 0" material="rodmat"/>
+          <geom name="rod_L5" type="cylinder" size="0.002 0.093039" pos="0.0725 0.29 0" quat="0.707107 -0.0760011 -0.703011 0" material="rodmat"/>
+          <geom name="rod_L6" type="cylinder" size="0.0025 0.109772" pos="-0.035 0.095 0" quat="0.707107 -0.611949 -0.354286 0" material="rodmat"/>
+          <geom name="rod_L7" type="cylinder" size="0.0025 0.0340037" pos="-0.1175 0.21 0" quat="0.707107 -0.4159 -0.571863 0" material="rodmat"/>
+          <geom name="rod_L8" type="cylinder" size="0.0025 0.048283" pos="-0.19 0.2125 0" quat="0.707107 0.256288 -0.659027 0" material="rodmat"/>
+          <geom name="rod_L9" type="cylinder" size="0.002 0.0375" pos="-0.1325 0.03 0" quat="0.707107 -0.565685 -0.424264 0" material="rodmat"/>
+          <geom name="rod_L10" type="cylinder" size="0.002 0.0851469" pos="-0.15 0.145 0" quat="0.707107 -0.705887 0.0415227 0" material="rodmat"/>
+          <geom name="patch_L" type="box" size="0.022 0.028 0.0005" pos="0.140 0.310 0.0012" material="patchmat"/>
+          <site name="stL0" pos="0 0.12 0" size="0.0015"/>
+          <site name="stL1" pos="0 0.24 0" size="0.0015"/>
+          <site name="stL2" pos="0 0.36 0" size="0.0015"/>
+        </body>
+      </body>
+
+      <!-- 尾部 = 腹部 (真机无尾翼面, 第十二轮用户确认; 质量1g保留) -->
+      <body name="tail" pos="-0.22 0 0.01">
+        <joint name="elev" type="hinge" axis="0 1 0" range="-0.6 0.6"
+               damping="0.001"/>
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="0.001"
+                  diaginertia="3.3334e-06 1.2e-06 4.5333e-06"/>
+        <geom name="abdomen_geom" type="capsule" size="0.011 0.055"
+              pos="-0.075 0 -0.004" quat="0.7071 0 0.7071 0" material="abdomenmat"/>
+        <site name="stTail" pos="0 0 0" size="0.0015"/>
+      </body>
+
+      <!-- ============ 右翼 (镜像) ============ -->
+      <body name="drvR" pos="0 -0.014 0.004">
+        <joint name="flapDR" type="hinge" axis="0.9397 -0.3420 0" range="-1.60 1.60"
+               damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>
+        <body name="wingR" pos="0 0 0">
+          <joint name="flapR" type="hinge" axis="0.9397 -0.3420 0" range="-3.14 3.14"
+                 stiffness="12.0" damping="0.0003"/>
+          <inertial pos="0 -0.2 0" mass="0.006"
+                    diaginertia="4.70e-4 2.40e-4 2.40e-4"/>
+          <geom name="fore_R" type="mesh" mesh="forewingR" material="membrane"/>
+          <geom name="hind_R" type="mesh" mesh="hindwingR" material="membrane_h"/>
+          <geom name="rod_R0" type="cylinder" size="0.003 0.0735272" pos="0.1525 -0.07 0" quat="0.707107 0.673186 0.216381 -0" material="rodmat"/>
+          <geom name="rod_R1" type="cylinder" size="0.003 0.0701783" pos="0.17 -0.21 0" quat="0.707107 0.70531 -0.0503793 0" material="rodmat"/>
+          <geom name="rod_R2" type="cylinder" size="0.003 0.065" pos="0.14 -0.34 0" quat="0.707107 0.652714 -0.271964 0" material="rodmat"/>
+          <geom name="rod_R3" type="cylinder" size="0.003 0.19373" pos="0.0575 -0.215 0" quat="0.707107 0.675243 0.209873 -0" material="rodmat"/>
+          <geom name="rod_R4" type="cylinder" size="0.002 0.12659" pos="0.05 -0.16 0" quat="0.707107 0.111716 -0.698226 0" material="rodmat"/>
+          <geom name="rod_R5" type="cylinder" size="0.002 0.093039" pos="0.0725 -0.29 0" quat="0.707107 0.0760011 -0.703011 0" material="rodmat"/>
+          <geom name="rod_R6" type="cylinder" size="0.0025 0.109772" pos="-0.035 -0.095 0" quat="0.707107 0.611949 -0.354286 0" material="rodmat"/>
+          <geom name="rod_R7" type="cylinder" size="0.0025 0.0340037" pos="-0.1175 -0.21 0" quat="0.707107 0.4159 -0.571863 0" material="rodmat"/>
+          <geom name="rod_R8" type="cylinder" size="0.0025 0.048283" pos="-0.19 -0.2125 0" quat="0.707107 -0.256288 -0.659027 0" material="rodmat"/>
+          <geom name="rod_R9" type="cylinder" size="0.002 0.0375" pos="-0.1325 -0.03 0" quat="0.707107 0.565685 -0.424264 0" material="rodmat"/>
+          <geom name="rod_R10" type="cylinder" size="0.002 0.0851469" pos="-0.15 -0.145 0" quat="0.707107 0.705887 0.0415227 -0" material="rodmat"/>
+          <geom name="patch_R" type="box" size="0.022 0.028 0.0005" pos="0.140 -0.310 0.0012" material="patchmat"/>
+          <site name="stR0" pos="0 -0.12 0" size="0.0015"/>
+          <site name="stR1" pos="0 -0.24 0" size="0.0015"/>
+          <site name="stR2" pos="0 -0.36 0" size="0.0015"/>
+        </body>
+      </body>
+    </body>
+    <!-- ===== 显示专用自驱动扑翼 (第十二轮) =====
+         MJCF 无时变控制信号, mujoco-simulate.exe 亦无外部控制接口(已探测:
+         无 socket/信号发生器/轨迹回放), 故用 world 弹簧振荡器作扑翼时钟:
+         springref 预载 → 从静止自启动正弦, joint 等式 1:1 驱动左右舵机段。
+         真实气动+控制器仿真在 Python 端 (sim_env.py)。 -->
+    <body name="clk" pos="0 0 0.20">
+      <joint name="clk" type="slide" axis="1 0 0" range="-3 3"
+             stiffness="340" springref="0.62" damping="0"/>
+      <inertial pos="0 0 0" mass="0.5" diaginertia="1e-6 1e-6 1e-6"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="elev" joint="elev" kp="6.0" forcerange="-0.3 0.3"/>
+  </actuator>
+
+  <sensor>
+    <framequat name="torso_quat" objtype="body" objname="torso"/>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="acc" site="imu"/>
+  </sensor>
+  <equality>
+    <joint joint1="clk" joint2="flapDL" polycoef="0.62 1"/>
+    <joint joint1="clk" joint2="flapDR" polycoef="0.62 -1"/>
+  </equality>
+</mujoco>
