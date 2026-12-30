@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Butterfly 控制</string>
+    <string name="log_list_title">飞行记录</string>
+
+    <string-array name="missions">
+        <item>idle</item>
+        <item>takeoff</item>
+        <item>orbit</item>
+        <item>descend</item>
+        <item>land</item>
+    </string-array>
+</resources>
