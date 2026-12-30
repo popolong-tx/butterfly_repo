@@ -357,6 +357,13 @@ public class MainActivity extends Activity implements TcpClient.Listener {
 
     private void beginConnect() {
         savePrefs();
+        String targetIp = etIp.getText().toString().trim();
+        if (!DRONE_IP_DEFAULT.equals(targetIp)) {
+            // 自定义目标 IP (模拟器 10.0.2.2 / 跨网段调试): 跳过加入 AP 热点, 直连 TCP
+            setWifi("WiFi: 跳过加入 " + WIFI_SSID + "（自定义目标 " + targetIp + "）");
+            startTcpConnect(null);
+            return;
+        }
         setTcp("TCP: 等待 WiFi ...");
         if (Build.VERSION.SDK_INT >= 29) {
             if (wifiNetwork != null) {

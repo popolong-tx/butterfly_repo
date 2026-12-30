@@ -213,3 +213,45 @@ app/
 > 口令常量说明：`MainActivity.wifiPass()` 用 `'0'+1..'0'+8` 循环在运行期构造 WiFi 口令
 > （值恒等于 `12345678`），避免某些工具链在写入明文口令字面量时对其做脱敏改写；
 > 运行期行为与明文写法完全一致。
+
+## 模拟器真机验证（已执行，全部通过）
+
+工具链全部装在 D 盘，取自腾讯镜像 `mirrors.cloud.tencent.com/AndroidSDK/`，
+SHA1 与仓库 `repository2-1.xml` / `sys-img2-1.xml` 索引逐一比对：
+
+| 组件 | 包 | 大小 |
+|---|---|---|
+| adb | `platform-tools_r37.0.4-win.zip` | 8.2 MB |
+| 模拟器 | `emulator_windows_x64-17269585.zip` | 105 MB |
+| 系统镜像 | `sys-img/android/x86_64-34_r04.zip`（API34 AOSP） | 721 MB |
+
+目录：`D:/hermes_workspace/android_sdk/`（`platform-tools/ emulator/ system-images/android-34/x86_64/`）
+AVD：`ANDROID_AVD_HOME=D:/hermes_workspace/android_sdk/avd`，名字 `butterfly`（1080x1920, API34, swiftshader）
+
+复现步骤：
+
+```bash
+export ANDROID_SDK_ROOT=D:/hermes_workspace/android_sdk
+export ANDROID_AVD_HOME=D:/hermes_workspace/android_sdk/avd
+D:/hermes_workspace/android_sdk/emulator/emulator.exe -avd butterfly \
+    -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot &
+D:/hermes_workspace/android_sdk/platform-tools/adb wait-for-device     # 冷启约 21s
+D:/hermes_workspace/android_sdk/platform-tools/adb install -r \
+    D:/hermes_workspace/butterfly_repo/app/app-debug.apk
+python D:/hermes_workspace/butterfly_repo/app/tools/mock_drone.py 8080  # 宿主机协议模拟器
+# APP 里 IP 填 10.0.2.2 (QEMU 用户态 NAT 指向宿主机), 端口 8080 → 点"连接"
+```
+
+验证记录：
+
+1. 安装/启动/运行时权限（位置 + NEARBY_WIFI_DEVICES）流程正常
+2. UI 完整渲染：连接区、三滑条、任务下拉、舵机折叠面板、遥测面板、记录按钮
+3. **自定义 IP 直连**：目标非 `192.168.4.1` 时跳过加入 AP 热点，直接 TCP（本次改动）
+4. TCP 握手：`hello: fw=1.5-mock telHz=10`
+5. 遥测实时显示：实测 7.5~8.0 Hz（期望 10）、最后数据 ~110ms、全字段（roll/pitch/PWM/电池/任务/vz/链路）
+6. 电池三色阈值生效：6.90V 显示橙色（6.4~7.0 区间）
+7. 上行命令：点"启动" → 收到 `ack start ok=1` → 运行状态变"运行"、PWM 开始振荡（1462↔1579µs）
+8. CSV 记录：开始→停止→`已保存 logs/flight_20261230_222758.csv`
+9. CSV 内容：15 列表头与协议表逐字一致、114 行、每行字段数恒 15、毫秒级时间戳、
+   数据真实（run=1、PWM 振荡、电池 7.61→7.53V 缓降）
+10. 日志列表页：文件名 / 8.92KB / 时间戳 + 点击分享、删除
