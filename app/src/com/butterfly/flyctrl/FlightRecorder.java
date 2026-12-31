@@ -18,7 +18,10 @@ import java.util.Locale;
 public class FlightRecorder {
 
     public static final String CSV_HEADER =
-            "elapsed_ms,wall_time,run,roll,pitch,pwm_l,pwm_r,throttle,trim,bank,mission,vz,vbat,low,crit";
+            "elapsed_ms,wall_time,run,roll,pitch,pwm_l,pwm_r,throttle,trim,bank,mission,vz,vbat,low,crit"
+            + ",lmin,lmax,rmin,rmax,thrx,amp_lim,amp_deg,phs_deg,ramp,freq_hz"
+            + ",diff,p,d,pcorr,mt_s,servo_l_cfg,servo_r_cfg,rev_l,rev_r"
+            + ",ax,ay,az,gx,gy,gz,mpu,loophz,imuhz";
 
     private static final int FLUSH_ROWS = 50;
     private static final long FLUSH_MS = 1000;

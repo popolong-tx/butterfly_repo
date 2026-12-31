@@ -45,7 +45,7 @@ WiFiClient tcpClient;
 char rxLine[256];
 int rxLen = 0;
 unsigned long lastTelMs = 0;
-int telHz = 10;   // 遥测频率, APP 可用 {"c":"cfg","telHz":N} 改 (5..50)
+int telHz = 20;   // 遥测频率, APP 可用 {"c":"cfg","telHz":N} 改 (5..100)
 Adafruit_MPU6050 mpu;
 
 enum FlightMode { MODE_STOP, MODE_FLY };
@@ -75,6 +75,21 @@ struct ControlState {
   unsigned long lastImuTime = 0;
   float batteryVoltage = 0.0f;
   bool lowVoltageWarning = false;
+
+  // ===== 遥测扩展 (尽量多状态 + 舵机指令信号 -> APP 保存) =====
+  float ax = 0.0f, ay = 0.0f, az = 0.0f;   // 加速度计原始 (m/s^2)
+  float gx = 0.0f, gy = 0.0f, gz = 0.0f;   // 陀螺仪原始 (rad/s)
+  float pOut = 0.0f, dOut = 0.0f;          // 横滚 P/D 控制项
+  float pcorr = 0.0f;                      // 俯仰修正项
+  float diffOut = 0.0f;                    // 横滚差动最终输出
+  float freqCmd = 0.0f;                    // 扑翼频率指令 (Hz)
+  float ampCmdDeg = 0.0f;                  // 实际幅度指令 (deg, 含软启动)
+  float rampVal = 0.0f;                    // 软启动斜坡 0..1
+  float thrEff = 0.0f;                     // 实际生效速度 (含电池降额)
+  int lMin = SERVO_MID, lMax = SERVO_MID;  // 周期内左舵机指令包络 (us)
+  int rMin = SERVO_MID, rMax = SERVO_MID;  // 周期内右舵机指令包络 (us)
+  float loopHz = 0.0f;                     // 控制环频率 (Hz)
+  float imuHz = 0.0f;                      // IMU 更新率 (Hz)
 } state;
 
 bool mpuInitialized = false;
@@ -111,6 +126,11 @@ void writeServos(int l, int r) {
 
   state.lastLeftUs = l;
   state.lastRightUs = r;
+  // 周期内舵机指令包络 (扑翼波形上下限, 供 APP 保存)
+  if (l < state.lMin) state.lMin = l;
+  if (l > state.lMax) state.lMax = l;
+  if (r < state.rMin) state.rMin = r;
+  if (r > state.rMax) state.rMax = r;
 
   // 16位分辨率: 周期20000µs → 0.3µs/格 (原10位为19.5µs/格)
   uint32_t dutyL = (l * 65536UL) / 20000;   // 16位: 0.3µs/格 (原 1024UL=19.5µs/格)
@@ -210,6 +230,10 @@ void controlTask(void *pv) {
       float dt_imu = (now_us - state.lastImuTime) * 1e-6f;
       state.lastImuTime = now_us;
       if (dt_imu <= 0 || dt_imu > 0.1f) dt_imu = 0.01f;
+      state.ax = a.acceleration.x; state.ay = a.acceleration.y; state.az = a.acceleration.z;
+      state.gx = g.gyro.x; state.gy = g.gyro.y; state.gz = g.gyro.z;
+      float imuF = 1.0f / dt_imu;   // IMU 更新率 (EMA)
+      state.imuHz = (state.imuHz <= 0.0f) ? imuF : (0.9f * state.imuHz + 0.1f * imuF);
 
       // ===== 姿态滤波 (第九轮移植, sim已验证结构; 回放corr=1.000) =====
       // 1) 加速度低通 τ=0.3s: 扑动振动污染原始acc, 旧0.04权重直接注入
@@ -319,6 +343,11 @@ void controlTask(void *pv) {
     float total = trimManual * ROLL_STICK_GAIN + (P + D + pitchCorr) / 100.0f;
     float diff = constrain(total, -ROLL_DIFF_LIMIT, ROLL_DIFF_LIMIT);
     state.lastRollError = rollErr;
+    state.pOut = P; state.dOut = D; state.pcorr = pitchCorr; state.diffOut = diff;
+    state.freqCmd = freq; state.ampCmdDeg = ampDeg;
+    state.rampVal = ramp; state.thrEff = effectiveThrottle;
+    float loopF = 1.0f / dt;   // 控制环频率 (EMA)
+    state.loopHz = (state.loopHz <= 0.0f) ? loopF : (0.9f * state.loopHz + 0.1f * loopF);
 
     // MuJoCo优化: 二次谐波使扑动波形非对称 (原为纯正弦)
     const float WAVE_H2 = 0.103;
@@ -374,19 +403,39 @@ void sendHello() {
 
 // 遥测: 默认10Hz, 字段单位见协议表 (roll/pitch 度, L/R 舵机PWM µs, vbat V, vz m/s)
 void sendTel() {
-  char b[340];
+  char b[1024];
   snprintf(b, sizeof(b),
-    "{\"t\":\"tel\",\"ms\":%lu,\"run\":%d,\"roll\":%.2f,\"pitch\":%.2f,\"L\":%d,\"R\":%d,"
-    "\"thr\":%.3f,\"trim\":%d,\"bank\":%.1f,\"mission\":%d,\"vz\":%.2f,\"vbat\":%.2f,"
-    "\"low\":%d,\"crit\":%d}",
+    "{\"t\":\"tel\",\"ms\":%lu,\"run\":%d,"
+    "\"roll\":%.2f,\"pitch\":%.2f,"
+    "\"L\":%d,\"R\":%d,\"lmin\":%d,\"lmax\":%d,\"rmin\":%d,\"rmax\":%d,"
+    "\"thr\":%.3f,\"thrx\":%.3f,\"trim\":%d,\"bank\":%.1f,"
+    "\"amp\":%d,\"ampd\":%.1f,\"phs\":%.1f,\"ramp\":%.2f,\"freq\":%.2f,"
+    "\"diff\":%.3f,\"p\":%.3f,\"d\":%.3f,\"pcorr\":%.3f,"
+    "\"mission\":%d,\"mt\":%.2f,\"vz\":%.2f,"
+    "\"vbat\":%.2f,\"low\":%d,\"crit\":%d,"
+    "\"sl\":%d,\"sr\":%d,\"rl\":%d,\"rr\":%d,"
+    "\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,\"gx\":%.4f,\"gy\":%.4f,\"gz\":%.4f,"
+    "\"mpu\":%d,\"loophz\":%.1f,\"imuhz\":%.1f}",
     (unsigned long)millis(), state.running ? 1 : 0,
     (double)state.lastRoll, (double)state.lastPitch,
     state.lastLeftUs, state.lastRightUs,
-    (double)state.throttle, state.trimBias, (double)state.rollSetDeg,
-    state.mission, (double)state.vz, (double)state.batteryVoltage,
-    state.lowVoltageWarning ? 1 : 0,
-    (state.batteryVoltage < CRITICAL_VOLTAGE) ? 1 : 0);
+    state.lMin, state.lMax, state.rMin, state.rMax,
+    (double)state.throttle, (double)state.thrEff,
+    state.trimBias, (double)state.rollSetDeg,
+    state.maxAmplitudeDeg, (double)state.ampCmdDeg,
+    (double)state.rightPhaseOffsetDeg, (double)state.rampVal, (double)state.freqCmd,
+    (double)state.diffOut, (double)state.pOut, (double)state.dOut, (double)state.pcorr,
+    state.mission, (double)state.missionT, (double)state.vz,
+    (double)state.batteryVoltage, state.lowVoltageWarning ? 1 : 0,
+    (state.batteryVoltage < CRITICAL_VOLTAGE) ? 1 : 0,
+    state.leftServoUs, state.rightServoUs, reverseLeft ? 1 : 0, reverseRight ? 1 : 0,
+    (double)state.ax, (double)state.ay, (double)state.az,
+    (double)state.gx, (double)state.gy, (double)state.gz,
+    mpuInitialized ? 1 : 0, (double)state.loopHz, (double)state.imuHz);
   sendLine(b);
+  // 包络复位: 下一个遥测区间从当前指令重新起算
+  state.lMin = state.lMax = state.lastLeftUs;
+  state.rMin = state.rMax = state.lastRightUs;
 }
 
 void handleLine(char* line) {
@@ -445,7 +494,7 @@ void handleLine(char* line) {
     sendAck(c); return;
   }
   if (!strcmp(c, "cfg")) {
-    if (doc.containsKey("telHz")) telHz = constrain(doc["telHz"].as<int>(), 5, 50);
+    if (doc.containsKey("telHz")) telHz = constrain(doc["telHz"].as<int>(), 5, 100);
     sendAck(c); return;
   }
   sendErr("unknown");

@@ -725,7 +725,10 @@ public class MainActivity extends Activity implements TcpClient.Listener {
         tvPwmR.setText("PWM R: " + t.r + " µs");
         tvMissionName.setText("任务: " + Telemetry.missionName(t.mission));
         tvVz.setText(String.format(Locale.US, "vz: %.2f m/s", t.vz));
-        tvExtra.setText(String.format(Locale.US, "trim %d bank %.1f%s%s", t.trim, t.bank,
+        tvExtra.setText(String.format(Locale.US,
+                "trim %d bank %.1f | f%.2f a%.1f d%+.3f P%+.1f D%+.1f | L%d-%d R%d-%d | %.0f/%.0fHz%s%s",
+                t.trim, t.bank, t.freq, t.ampd, t.diff, t.p, t.d,
+                t.lmin, t.lmax, t.rmin, t.rmax, t.loophz, t.imuhz,
                 t.low != 0 ? " LOW" : "", t.crit != 0 ? " CRIT" : ""));
     }
 

@@ -44,14 +44,37 @@ def tel_line(ms):
         else:
             vz = 0.05 * math.sin(2 * math.pi * 0.2 * t) + random.gauss(0, 0.03)
     vbat = max(6.4, 8.05 - 0.0016 * t - (0.004 * t if flying else 0))
+    pwmL = S["servoL"] + int(117 * math.sin(2 * math.pi * 4.1 * t)) if flying else S["servoL"]
+    pwmR = S["servoR"] + int(117 * math.sin(2 * math.pi * 4.1 * t + 0.3)) if flying else S["servoR"]
+    # 慢变控制量 (20Hz 采样足够)
+    ampd = 52.3 if flying else 0.0
+    ramp = 1.0 if flying else 0.0
+    freq = 4.10 if flying else 0.0
+    thrx = S["speed"] if flying else 0.0
+    diff = 0.05 * math.sin(2 * math.pi * 0.73 * t) if flying else 0.0
+    p_out = roll * 0.06 if flying else 0.0
+    d_out = -0.02 * math.cos(2 * math.pi * 0.73 * t) if flying else 0.0
+    pcorr = pitch * 0.012 if flying else 0.0
     return {
         "t": "tel", "ms": ms, "run": S["run"],
         "roll": round(roll, 2), "pitch": round(pitch, 2),
-        "L": S["servoL"] + int(60 * math.sin(2 * math.pi * 4.1 * t)) if flying else S["servoL"],
-        "R": S["servoR"] + int(60 * math.sin(2 * math.pi * 4.1 * t + 0.3)) if flying else S["servoR"],
-        "thr": S["speed"], "trim": S["trim"], "bank": round(bank, 1),
-        "mission": S["mission"], "vz": round(vz, 2), "vbat": round(vbat, 2),
+        "L": pwmL, "R": pwmR,
+        "lmin": S["servoL"] - 117 if flying else pwmL,
+        "lmax": S["servoL"] + 117 if flying else pwmL,
+        "rmin": S["servoR"] - 117 if flying else pwmR,
+        "rmax": S["servoR"] + 117 if flying else pwmR,
+        "thr": S["speed"], "thrx": round(thrx, 3), "trim": S["trim"], "bank": round(bank, 1),
+        "amp": S["amp"], "ampd": ampd, "phs": 0.0, "ramp": ramp, "freq": freq,
+        "diff": round(diff, 3), "p": round(p_out, 3), "d": round(d_out, 3), "pcorr": round(pcorr, 3),
+        "mission": S["mission"], "mt": round(t if S["mission"] else 0.0, 2), "vz": round(vz, 2),
+        "vbat": round(vbat, 2),
         "low": 1 if vbat < 6.80 else 0, "crit": 1 if vbat < 6.40 else 0,
+        "sl": S["servoL"], "sr": S["servoR"], "rl": S["revL"], "rr": S["revR"],
+        "ax": round(random.gauss(0, 0.05), 3), "ay": round(random.gauss(0, 0.05), 3),
+        "az": round(9.81 + random.gauss(0, 0.08), 3),
+        "gx": round(random.gauss(0, 0.01), 4), "gy": round(random.gauss(0, 0.01), 4),
+        "gz": round(random.gauss(0, 0.01), 4),
+        "mpu": 1, "loophz": 166.0, "imuhz": 98.0,
     }
 
 

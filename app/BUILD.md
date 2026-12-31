@@ -134,14 +134,56 @@ adb install -r app-debug.apk
 | 帧 | 示例 | 说明 |
 |---|---|---|
 | hello | `{"t":"hello","fw":"1.5","telHz":10}` | 建连后首先下发 |
-| tel | `{"t":"tel","ms":123456,"run":1,"roll":1.23,"pitch":-0.45,"L":1520,"R":1518,"thr":0.030,"trim":0,"bank":0.0,"mission":0,"vz":0.00,"vbat":7.91,"low":0,"crit":0}` | 周期遥测，默认 10Hz |
+| tel | 见下方完整示例 | 周期遥测，**默认 20Hz**（`cfg` 可改 5..100），**42 个数据字段** |
 | ack | `{"t":"ack","c":"<命令>","ok":1}` | 命令应答 |
 | err | `{"t":"err","msg":"..."}` | 错误 |
 | pong | `{"t":"pong","ms":...}` | 对 ping 的应答 |
 
-tel 字段：`ms`=运行毫秒；`run`=扑翼运行 0/1；`roll/pitch`=度；`L/R`=舵机 PWM µs；
-`thr`=速度参数；`trim`=横滚配平；`bank`=压坡设定度；`mission`=任务枚举 0..4；
-`vz`=垂直速度 m/s；`vbat`=电池 V；`low/crit`=低压/临界标志。
+tel 完整示例（42 个数据字段，行内换行仅为排版）：
+
+```json
+{"t":"tel","ms":123456,"run":1,"roll":1.23,"pitch":-0.45,
+ "L":1520,"R":1518,"lmin":1403,"lmax":1637,"rmin":1403,"rmax":1637,
+ "thr":0.030,"thrx":0.030,"trim":0,"bank":0.0,
+ "amp":95,"ampd":52.3,"phs":0.0,"ramp":1.00,"freq":4.10,
+ "diff":0.026,"p":0.070,"d":-0.017,"pcorr":0.012,
+ "mission":0,"mt":0.00,"vz":0.00,"vbat":7.91,"low":0,"crit":0,
+ "sl":1580,"sr":1460,"rl":0,"rr":1,
+ "ax":0.012,"ay":0.111,"az":9.798,"gx":0.0083,"gy":-0.0091,"gz":0.0191,
+ "mpu":1,"loophz":166.0,"imuhz":98.0}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `ms` | 运行毫秒 |
+| `run` | 扑翼运行 0/1 |
+| `roll`/`pitch` | 横滚/俯仰（度） |
+| `L`/`R` | 舵机实时指令 µs（含反向后的实际脉宽） |
+| `lmin`/`lmax`/`rmin`/`rmax` | **本遥测区间舵机指令包络 µs**（扑翼波形上下限；发包后复位重新累计） |
+| `thr` | 速度参数命令（0..0.06） |
+| `thrx` | 实际生效速度（含电池低压降额） |
+| `trim` | 横滚配平 -15..15 |
+| `bank` | 压坡设定（度） |
+| `amp` | 幅度上限命令（度） |
+| `ampd` | 实际幅度指令（度，含软启动斜坡） |
+| `phs` | 左右相位差命令（度） |
+| `ramp` | 软启动斜坡 0..1 |
+| `freq` | 扑翼频率指令 Hz |
+| `diff` | 横滚差动最终输出（控制律核心量） |
+| `p` / `d` | 横滚 P / D 控制项 |
+| `pcorr` | 俯仰修正项 |
+| `mission` | 任务枚举 0..4 |
+| `mt` | 当前任务阶段累计时间 s |
+| `vz` | 垂直速度 m/s（上为正） |
+| `vbat` | 电池 V |
+| `low`/`crit` | 低压/临界标志 |
+| `sl`/`sr` | 舵机初始/配平位置 µs |
+| `rl`/`rr` | 舵机反向标志 |
+| `ax`/`ay`/`az` | 加速度计原始 m/s² |
+| `gx`/`gy`/`gz` | 陀螺仪原始 rad/s |
+| `mpu` | IMU 就绪 0/1 |
+| `loophz` | 控制环频率 Hz（正常 ~166） |
+| `imuhz` | IMU 更新率 Hz（正常 ~98） |
 
 ### 3.3 APP → 无人机（每行一个 JSON）
 | 功能 | 命令 | 参数/范围 | 界面入口 |
@@ -154,7 +196,7 @@ tel 字段：`ms`=运行毫秒；`run`=扑翼运行 0/1；`roll/pitch`=度；`L/
 | 压坡 | `{"c":"bank","deg":10.0}` 或 `{"c":"bank","center":1}` | deg -45..45 | SeekBar + 居中按钮 |
 | 任务 | `{"c":"mission","mode":"idle"}` | idle/takeoff/orbit/descend/land | Spinner + 执行 |
 | 反向 | `{"c":"rev","left":0,"right":1}` | 0/1 | “应用 rev” |
-| 遥测频率 | `{"c":"cfg","telHz":10}` | 5..50 | “应用 cfg” |
+| 遥测频率 | `{"c":"cfg","telHz":20}` | 5..100（**默认 20**） | “应用 cfg” |
 | 保活 | `{"c":"ping"}` | 连接后每 1 秒一次 | 自动 |
 
 实现：后台读线程 `BufferedReader.readLine()` 逐行解析；写入走独立发送队列 + 带锁 `OutputStream`；
@@ -162,7 +204,8 @@ ping 由独立线程每秒发送，收到 `pong` 不刷屏。
 
 ### 3.4 CSV 飞行记录
 - 路径：`getExternalFilesDir(null)/logs/flight_yyyyMMdd_HHmmss.csv`
-- 表头：`elapsed_ms,wall_time,run,roll,pitch,pwm_l,pwm_r,throttle,trim,bank,mission,vz,vbat,low,crit`
+- 表头（**43 列**，列序与 `Telemetry.toCsvRow()` 逐列一致）：
+  `elapsed_ms,wall_time,run,roll,pitch,pwm_l,pwm_r,throttle,trim,bank,mission,vz,vbat,low,crit,lmin,lmax,rmin,rmax,thrx,amp_lim,amp_deg,phs_deg,ramp,freq_hz,diff,p,d,pcorr,mt_s,servo_l_cfg,servo_r_cfg,rev_l,rev_r,ax,ay,az,gx,gy,gz,mpu,loophz,imuhz`
 - `elapsed_ms`=遥测 `ms`；`wall_time`=手机本地时间 `yyyy-MM-dd HH:mm:ss.SSS`
 - 每条遥测一行；`BufferedWriter` 每 50 行或 1 秒 flush 一次
 - **断开 TCP / 退出 Activity 时自动 flush + close**（记录按钮变为“开始记录”，提示已保存文件名）
@@ -176,6 +219,7 @@ ping 由独立线程每秒发送，收到 `pong` 不刷屏。
 - 横滚/俯仰大号数字：`|角度| > 30` 标红，否则深绿
 - 电池：`>7.0V` 绿；`6.4~7.0V` 黄；`<6.4V` 红色闪烁（500ms 翻转）
 - PWM L/R、任务名、vz、运行状态（run=1 绿“运行”）
+- 调试行 `tvExtra`：`trim/bank | f<freq> a<ampd> d<diff> P D | L<lmin>-<lmax> R<rmin>-<rmax> | <loophz>/<imuhz>HZ` + LOW/CRIT 后缀
 - 链路质量：按实际收到遥测的 2 秒滑动窗口计算实测 Hz，并显示 hello 下发的期望 Hz
 - 状态区：WiFi 状态 / TCP 状态 / 实测+期望遥测 Hz / 最后一条数据距今 ms / ack·err 消息行
 
@@ -252,6 +296,11 @@ python D:/hermes_workspace/butterfly_repo/app/tools/mock_drone.py 8080  # 宿主
 6. 电池三色阈值生效：6.90V 显示橙色（6.4~7.0 区间）
 7. 上行命令：点"启动" → 收到 `ack start ok=1` → 运行状态变"运行"、PWM 开始振荡（1462↔1579µs）
 8. CSV 记录：开始→停止→`已保存 logs/flight_20261230_222758.csv`
-9. CSV 内容：15 列表头与协议表逐字一致、114 行、每行字段数恒 15、毫秒级时间戳、
+9. CSV 内容（第一轮 15 列）：表头与协议表逐字一致、114 行、每行字段数恒 15、毫秒级时间戳、
    数据真实（run=1、PWM 振荡、电池 7.61→7.53V 缓降）
+11. **第二轮：43 列扩展遥测** —— 固件 `sendTel` 42 字段、默认 20Hz；APP CSV 43 列；
+   按列语义校验 **ALL PASS**（包络包含瞬时 PWM：1403≤1424≤1637、freq=4.10Hz、
+   amp=52.3°、diff±0.05、az≈9.8、loophz=166/imuhz=98）；
+   该轮修复了 `toCsvRow` 与 `CSV_HEADER` 列序错位的 bug（行内包络列原排第 7-11 位，
+   表头在第 16-19 位 —— 仅字段计数校验查不出，必须按列语义校验）
 10. 日志列表页：文件名 / 8.92KB / 时间戳 + 点击分享、删除
